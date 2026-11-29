@@ -9,6 +9,8 @@ export interface FakeReply {
   stdout?: string;
   stderr?: string;
   exitCode?: number;
+  /** Keeps running this long after answering, as a hung tool would. */
+  hangMs?: number;
 }
 
 const ORIGINAL_PATH = process.env.PATH;
@@ -31,6 +33,7 @@ const reply = replies.find((candidate) => candidate.call.every((part, index) => 
 process.stdout.write(reply.stdout || "");
 process.stderr.write(reply.stderr || "");
 process.exitCode = reply.exitCode || 0;
+if (reply.hangMs) setTimeout(() => {}, reply.hangMs);
 `;
 
 /** A new empty folder, removed after the test. */
@@ -40,11 +43,11 @@ export async function tempFolder(): Promise<string> {
   return folder;
 }
 
-/** Puts fake `xcrun`, `xcodebuild` and `plutil` first on the PATH and returns the calls they get. */
+/** Puts fake `xcrun` and `xcodebuild` first on the PATH and returns the calls they get. */
 export async function fakeTools(replies: readonly FakeReply[]): Promise<() => Promise<string[][]>> {
   const bin = await tempFolder();
   await writeFile(path.join(bin, "replies.json"), JSON.stringify(replies));
-  for (const tool of ["xcrun", "xcodebuild", "plutil"]) {
+  for (const tool of ["xcrun", "xcodebuild"]) {
     await writeFile(path.join(bin, tool), SCRIPT);
     await chmod(path.join(bin, tool), 0o755);
   }

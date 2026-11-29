@@ -6,7 +6,8 @@ import type { IosApp } from "./find-app.js";
 import { runTool } from "./run-tool.js";
 
 /** Constellation's own cache; builds stay here between runs so the next build is incremental. */
-export const CACHE_DIR = path.join(homedir(), "Library", "Caches", "codual-constellation");
+export const cacheDir = () =>
+  process.env.CONSTELLATION_CACHE_DIR || path.join(homedir(), "Library", "Caches", "codual-constellation");
 export const SIMULATOR_DESTINATION = "generic/platform=iOS Simulator";
 
 const BUILD_TIMEOUT_MS = 30 * 60_000;
@@ -30,13 +31,14 @@ export interface BuiltApp {
 }
 
 /** Builds the app for the simulator into its own folder in Constellation's cache. */
-export async function build(app: IosApp): Promise<BuiltApp> {
+export async function build(app: IosApp, signal?: AbortSignal): Promise<BuiltApp> {
   const target = targetArgs(app, derivedDataFor(app.folder));
-  await runTool("xcodebuild", ["build", ...target, "-quiet"], BUILD_TIMEOUT_MS);
+  await runTool("xcodebuild", ["build", ...target, "-quiet"], BUILD_TIMEOUT_MS, signal);
   const settingsText = await runTool(
     "xcodebuild",
     ["-showBuildSettings", "-json", ...target],
     SETTINGS_TIMEOUT_MS,
+    signal,
   );
   return builtApp(settingsSchema.parse(JSON.parse(settingsText)));
 }
@@ -60,7 +62,7 @@ export function targetArgs(app: IosApp, derivedData: string): string[] {
 export function derivedDataFor(folder: string): string {
   const absolute = path.resolve(folder);
   const digest = createHash("sha256").update(absolute).digest("hex").slice(0, FOLDER_DIGEST_LENGTH);
-  return path.join(CACHE_DIR, "builds", `${path.basename(absolute)}-${digest}`);
+  return path.join(cacheDir(), "builds", `${path.basename(absolute)}-${digest}`);
 }
 
 /** The one app the scheme builds, read from its build settings rather than whatever the folder holds. */

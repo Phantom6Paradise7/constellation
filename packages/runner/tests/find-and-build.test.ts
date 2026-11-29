@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { builtApp, CACHE_DIR, derivedDataFor, targetArgs } from "../src/build.js";
+import { builtApp, cacheDir, derivedDataFor, targetArgs } from "../src/build.js";
 import { findApp, pickScheme } from "../src/find-app.js";
 import { runTool } from "../src/run-tool.js";
 import { fakeTools, tempFolder } from "./helpers/fake-tools.js";
@@ -58,7 +58,7 @@ describe("build", () => {
     expect(targetArgs(await findApp(folder), derivedData).join(" ")).toBe(
       `-project ${project} -scheme Habits -configuration Debug -destination generic/platform=iOS Simulator -derivedDataPath ${derivedData}`,
     );
-    expect(path.dirname(derivedData)).toBe(path.join(CACHE_DIR, "builds"));
+    expect(path.dirname(derivedData)).toBe(path.join(cacheDir(), "builds"));
   });
 
   it("reuses one build folder per app folder, even for two apps with the same name", () => {
@@ -103,6 +103,13 @@ describe("runTool", () => {
     ]);
     await expect(runTool("xcodebuild", ["build", "-quiet"], 10_000)).rejects.toThrow(
       "xcodebuild build -quiet failed:\nHabits.swift:3:5: error: cannot find 'Row' in scope",
+    );
+  });
+
+  it("says when a tool timed out", async () => {
+    await fakeTools([{ call: ["xcrun", "simctl"], hangMs: 5_000 }]);
+    await expect(runTool("xcrun", ["simctl", "bootstatus"], 200)).rejects.toThrow(
+      "xcrun simctl bootstatus timed out after 0.2 s.",
     );
   });
 });

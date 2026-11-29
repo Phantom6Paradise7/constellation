@@ -10,18 +10,22 @@ export async function run(args: readonly string[]): Promise<void> {
     options: { screenshot: { type: "string" } },
   });
   const folder = path.resolve(positionals[0] ?? ".");
-  process.stdout.write(`Building the app and opening it on ${SIMULATOR_NAME}…\n`);
-  const running = await openApp(folder);
-  const closeOnInterrupt = () => void running.close().finally(() => process.exit(130));
-  process.once("SIGINT", closeOnInterrupt);
+  const stop = new AbortController();
+  const interrupt = () => stop.abort(new Error("Stopped."));
+  process.once("SIGINT", interrupt);
   try {
-    process.stdout.write(`Opened ${running.bundleId} (scheme ${running.app.scheme}).\n`);
-    if (values.screenshot !== undefined) {
-      await running.screenshot(path.resolve(values.screenshot));
-      process.stdout.write(`Saved a screenshot to ${values.screenshot}.\n`);
+    process.stdout.write(`Building the app and opening it on ${SIMULATOR_NAME}…\n`);
+    const running = await openApp(folder, { signal: stop.signal });
+    try {
+      process.stdout.write(`Opened ${running.bundleId} (scheme ${running.app.scheme}).\n`);
+      if (values.screenshot !== undefined) {
+        await running.screenshot(path.resolve(values.screenshot));
+        process.stdout.write(`Saved a screenshot to ${values.screenshot}.\n`);
+      }
+    } finally {
+      await running.close();
     }
   } finally {
-    process.off("SIGINT", closeOnInterrupt);
-    await running.close();
+    process.off("SIGINT", interrupt);
   }
 }

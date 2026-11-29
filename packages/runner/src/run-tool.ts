@@ -4,19 +4,37 @@ import { promisify } from "node:util";
 const execFileAsync = promisify(execFile);
 const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
 
-/** Runs a command line tool and returns what it printed; a failure names the tool and keeps its last words. */
-export async function runTool(tool: string, args: readonly string[], timeoutMs: number): Promise<string> {
+/**
+ * Runs a command line tool and returns what it printed. A failure names the tool and keeps its last words; a
+ * timeout says so; an abort stops the tool and rejects with the signal's reason.
+ */
+export async function runTool(
+  tool: string,
+  args: readonly string[],
+  timeoutMs: number,
+  signal?: AbortSignal,
+): Promise<string> {
   try {
-    const { stdout } = await execFileAsync(tool, args, {
-      maxBuffer: MAX_OUTPUT_BYTES,
-      timeout: timeoutMs,
-      killSignal: "SIGKILL",
-    });
+    const options = { maxBuffer: MAX_OUTPUT_BYTES, timeout: timeoutMs, killSignal: "SIGKILL" as const };
+    const { stdout } = await execFileAsync(
+      tool,
+      args,
+      signal === undefined ? options : { ...options, signal },
+    );
     return stdout;
   } catch (error) {
-    throw new Error(`${tool} ${args.slice(0, 2).join(" ")} failed:\n${lastLines(error)}`, { cause: error });
+    signal?.throwIfAborted();
+    const command = `${tool} ${args.slice(0, 2).join(" ")}`;
+    if (isTimeout(error))
+      throw new Error(`${command} timed out after ${duration(timeoutMs)}.`, { cause: error });
+    throw new Error(`${command} failed:\n${lastLines(error)}`, { cause: error });
   }
 }
+
+const isTimeout = (error: unknown) => error instanceof Error && "killed" in error && error.killed === true;
+
+const duration = (milliseconds: number) =>
+  milliseconds >= 60_000 ? `${milliseconds / 60_000} min` : `${milliseconds / 1000} s`;
 
 const ERROR_LINE = /\berror:/;
 const SUMMARY_LINES = 5;
