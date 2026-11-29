@@ -1,0 +1,16 @@
+#!/usr/bin/env node
+import { readFile } from "node:fs/promises";
+import { z } from "zod";
+import { reply } from "./reply.js";
+
+const packageSchema = z.object({ version: z.string() });
+
+const packageText = await readFile(new URL("../package.json", import.meta.url), "utf8");
+const result = reply(process.argv.slice(2), packageSchema.parse(JSON.parse(packageText)).version);
+
+if (result.ok) {
+  process.stdout.write(`${result.text}\n`);
+} else {
+  process.stderr.write(`${result.error}\n`);
+  process.exitCode = 1;
+}

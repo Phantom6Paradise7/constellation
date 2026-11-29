@@ -1,0 +1,31 @@
+{
+  "name": "@codual/constellation",
+  "version": "0.0.0",
+  "description": "The constellation command: maps every screen of your mobile app and how the screens connect.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/codual-ai/constellation.git",
+    "directory": "apps/cli"
+  },
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "constellation": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prepack": "pnpm build && node -e \"for (const f of ['LICENSE','NOTICE']) fs.copyFileSync('../../' + f, f)\""
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}
