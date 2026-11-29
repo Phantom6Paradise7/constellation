@@ -1,31 +1,28 @@
 import type { Tappable } from "@codual/constellation-core";
-import type { ScreenElement } from "@codual/constellation-runner";
 import { describe, expect, it } from "vitest";
-import { isRisky, markTried, tappableAt, tappablesOn, withNewTappables } from "../src/tappables.js";
+import {
+  controlAround,
+  isRisky,
+  markTried,
+  tappableAt,
+  tappablesOn,
+  withNewTappables,
+} from "../src/tappables.js";
+import { element } from "./helpers/elements.js";
 
-const element = (
-  role: string,
-  label: string | undefined,
-  children: ScreenElement[] = [],
-  id?: string,
-): ScreenElement => ({
-  role,
-  ...(label === undefined ? {} : { label }),
-  ...(id === undefined ? {} : { id }),
-  frame: [0, 0, 10, 10],
-  children,
-});
 const tappable = (key: string, state: Tappable["state"] = "untried"): Tappable => ({ key, name: key, state });
 
 describe("the untried list", () => {
   it("lists each tappable element once, by role and label", () => {
     const screen = [
-      element("application", "Notes", [
-        element("text", "Hello"),
-        element("button", "Add"),
-        element("button", "Add"),
-        element("cell", "Milk"),
-      ]),
+      element("application", "Notes", {
+        children: [
+          element("text", "Hello"),
+          element("button", "Add"),
+          element("button", "Add"),
+          element("cell", "Milk"),
+        ],
+      }),
     ];
     expect(tappablesOn(screen).map((each) => `${each.role}:${each.label}`)).toEqual([
       "button:Add",
@@ -52,8 +49,8 @@ describe("the untried list", () => {
 
   it("keeps an element's id whole, so numbered ids stay apart", () => {
     const options = [
-      element("button", "Option", [], "option-1"),
-      element("button", "Option", [], "option-2"),
+      element("button", "Option", { id: "option-1" }),
+      element("button", "Option", { id: "option-2" }),
     ];
     expect(withNewTappables([], options).map((each) => each.key)).toEqual([
       "button:option-1",
@@ -66,9 +63,23 @@ describe("the untried list", () => {
   });
 
   it("finds the innermost tappable under a point, not the text inside it", () => {
-    const button = element("button", "Settings", [element("text", "Settings")]);
-    expect(tappableAt([element("application", "Notes", [button])], { x: 5, y: 5 })).toBe(button);
+    const button = element("button", "Settings", { children: [element("text", "Settings")] });
+    expect(tappableAt([element("application", "Notes", { children: [button] })], { x: 5, y: 5 })).toBe(
+      button,
+    );
     expect(tappableAt([button], { x: 50, y: 50 })).toBeUndefined();
+  });
+
+  it("finds a repeated control under a point, not only the first of its kind", () => {
+    const second = element("button", "Delete", { frame: [0, 50, 10, 10] });
+    expect(tappableAt([element("button", "Delete"), second], { x: 5, y: 55 })).toBe(second);
+  });
+
+  it("presses the control around a text, or the element itself when nothing around it is tappable", () => {
+    const text = element("text", "Sure?", { id: "confirmationText" });
+    const button = element("button", undefined, { id: "deleteAccountButton", children: [text] });
+    expect(controlAround([element("application", "Notes", { children: [button] })], text)).toBe(button);
+    expect(controlAround([text], text)).toBe(text);
   });
 });
 
@@ -103,13 +114,12 @@ describe("isRisky", () => {
   });
 
   it("reads the whole label and the id, not only the name a person sees first", () => {
-    const confirm = element("button", "Confirm, Pay $5", [
-      element("text", "Confirm"),
-      element("text", "Pay $5"),
-    ]);
+    const confirm = element("button", "Confirm, Pay $5", {
+      children: [element("text", "Confirm"), element("text", "Pay $5")],
+    });
     expect(isRisky(confirm)).toBe(true);
-    expect(isRisky(element("button", "Go", [], "deleteAccountButton"))).toBe(true);
-    expect(isRisky(element("button", "Go", [], "action-sign-out"))).toBe(true);
-    expect(isRisky(element("button", "Go", [], "signOutline"))).toBe(false);
+    expect(isRisky(element("button", "Go", { id: "deleteAccountButton" }))).toBe(true);
+    expect(isRisky(element("button", "Go", { id: "action-sign-out" }))).toBe(true);
+    expect(isRisky(element("button", "Go", { id: "signOutline" }))).toBe(false);
   });
 });

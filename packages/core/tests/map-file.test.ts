@@ -52,6 +52,12 @@ describe("serializeMap and parseMap", () => {
     ]);
   });
 
+  it("reads a map written before tappables were kept as having none tried yet", () => {
+    const { tappables: _, ...original } = screen("home");
+    const read = parseMap(JSON.stringify({ ...map([]), screens: [original] }));
+    expect(read.screens).toEqual([screen("home")]);
+  });
+
   it("keeps each screen's tappables with their states, sorted by key", () => {
     const tappables = [
       { key: "button:settings", name: "Settings", state: "tried" as const },

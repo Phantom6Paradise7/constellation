@@ -62,21 +62,27 @@ export function isRisky(element: ScreenElement): boolean {
   return words.some((text) => RISKY_WORDS.test(text));
 }
 
-/** What can be tapped on screen, once each. */
+const isTappable = (element: ScreenElement) =>
+  TAPPABLE_ROLES.has(element.role) && (element.id ?? element.label) !== undefined;
+
+/** What can be tapped on screen, once each, for keeping track of what has been tried. */
 export function tappablesOn(elements: readonly ScreenElement[]): ScreenElement[] {
   const byKey = new Map<string, ScreenElement>();
-  for (const element of allElements(elements)) {
-    const isTappable = TAPPABLE_ROLES.has(element.role) && (element.id ?? element.label) !== undefined;
-    if (isTappable && !byKey.has(elementKey(element))) byKey.set(elementKey(element), element);
+  for (const element of allElements(elements).filter(isTappable)) {
+    if (!byKey.has(elementKey(element))) byKey.set(elementKey(element), element);
   }
   return [...byKey.values()];
 }
 
-/** The innermost tappable element under `point`, which is what a tap there presses. */
+/** The innermost tappable element under `point`, which is what a tap there presses; repeats count, too. */
 export const tappableAt = (elements: readonly ScreenElement[], point: Point) =>
-  tappablesOn(elements)
-    .filter((element) => isUnder(point, element))
+  allElements(elements)
+    .filter((element) => isTappable(element) && isUnder(point, element))
     .at(-1);
+
+/** What pressing `target` presses: the nearest tappable element around it, or itself. */
+export const controlAround = (elements: readonly ScreenElement[], target: ScreenElement) =>
+  (pathTo(elements, target) ?? []).filter(isTappable).at(-1) ?? target;
 
 /** The screen's tappables so far plus any newly on screen: untried, or skipped when risky. Known states stay. */
 export function withNewTappables(known: readonly Tappable[], elements: readonly ScreenElement[]): Tappable[] {
@@ -102,4 +108,14 @@ export const untried = (tappables: readonly Tappable[]) =>
 function isUnder({ x, y }: Point, element: ScreenElement): boolean {
   const [left, top, width, height] = element.frame;
   return x >= left && x <= left + width && y >= top && y <= top + height;
+}
+
+/** `target` and the elements it sits inside, outermost first. */
+function pathTo(elements: readonly ScreenElement[], target: ScreenElement): ScreenElement[] | undefined {
+  for (const element of elements) {
+    if (element === target) return [element];
+    const inside = pathTo(element.children, target);
+    if (inside !== undefined) return [element, ...inside];
+  }
+  return undefined;
 }

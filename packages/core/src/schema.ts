@@ -42,7 +42,8 @@ export const screenSchema = z.strictObject({
   id: z.string().min(1),
   name: z.string().min(1),
   states: z.array(screenStateSchema).min(1),
-  tappables: z.array(tappableSchema),
+  /** Missing in maps written before tappables were kept; read as none tried yet. */
+  tappables: z.array(tappableSchema).default([]),
   source: sourceSchema.optional(),
 });
 

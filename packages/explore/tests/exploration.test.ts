@@ -2,6 +2,7 @@ import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { type Budget, Exploration } from "../src/exploration.js";
+import { element } from "./helpers/elements.js";
 import { AT_TEN, type FakeScreen, fakeApp, NO_WAIT, TABLES, tempFolder } from "./helpers/fake-app.js";
 
 const ROOMY: Budget = { maxActions: 50, maxActionsWithoutNewScreen: 10 };
@@ -120,6 +121,32 @@ describe("Exploration", () => {
   it("refuses a risky element tapped by position too", async () => {
     const { app, exploration } = await exploring("settings");
     await expect(exploration.tap({ x: 200, y: 125 })).rejects.toThrow(/"Delete account" looks risky/);
+    expect(app.calls.filter((call) => call.startsWith("tap"))).toEqual([]);
+  });
+
+  it("refuses the second of two risky controls with the same name, tapped by position", async () => {
+    const screens = { home: { title: "Bin", controls: [{ label: "Delete" }, { label: "Delete" }] } };
+    const { app, exploration } = await exploring("home", ROOMY, screens);
+    await expect(exploration.tap({ x: 200, y: 175 })).rejects.toThrow(/"Delete" looks risky/);
+    expect(app.calls.filter((call) => call.startsWith("tap"))).toEqual([]);
+  });
+
+  it("refuses a safe-named text inside a risky control, judging the control", async () => {
+    const screen = [
+      element("button", undefined, {
+        id: "deleteAccountButton",
+        children: [element("text", "Are you sure?", { id: "confirmationText" })],
+      }),
+    ];
+    const app = { ...fakeApp(TABLES, "home"), describeScreen: async () => screen };
+    const exploration = new Exploration({
+      app,
+      appName: "T",
+      mapFolder: await tempFolder(),
+      budget: ROOMY,
+      settle: NO_WAIT,
+    });
+    await expect(exploration.tap({ element: "confirmationText" })).rejects.toThrow(/looks risky/);
     expect(app.calls.filter((call) => call.startsWith("tap"))).toEqual([]);
   });
 

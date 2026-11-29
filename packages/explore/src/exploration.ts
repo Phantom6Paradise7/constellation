@@ -15,6 +15,7 @@ import { ignoringNumbers, screenFingerprint, screenName } from "./fingerprint.js
 import { type Frontier, nearestFrontier, nothingUntried } from "./frontier.js";
 import { storeImage } from "./images.js";
 import {
+  controlAround,
   elementKey,
   isRisky,
   isTextField,
@@ -156,7 +157,7 @@ export class Exploration {
     return this.act(({ elements }) => {
       if (!("element" in target)) return this.tapStep(target, tappableAt(elements, target), "other");
       const element = findElement(elements, target.element);
-      return this.tapStep(centerOf(element), element, "other");
+      return this.tapStep(centerOf(element), controlAround(elements, element), "other");
     });
   }
 

@@ -1,15 +1,10 @@
 import type { ScreenElement } from "@codual/constellation-runner";
 import { describe, expect, it } from "vitest";
 import { screenFingerprint, screenName } from "../src/fingerprint.js";
+import { element } from "./helpers/elements.js";
 
-const element = (role: string, label?: string, children: ScreenElement[] = []): ScreenElement => ({
-  role,
-  ...(label === undefined ? {} : { label }),
-  frame: [0, 0, 10, 10],
-  children,
-});
-const app = (...children: ScreenElement[]) => [element("application", "Notes", children)];
-const row = (text: string) => element("cell", undefined, [element("text", text)]);
+const app = (...children: ScreenElement[]) => [element("application", "Notes", { children })];
+const row = (text: string) => element("cell", undefined, { children: [element("text", text)] });
 
 describe("screenFingerprint", () => {
   it("is the same when only the text and numbers on screen change", () => {
@@ -19,8 +14,8 @@ describe("screenFingerprint", () => {
   });
 
   it("counts repeated rows once, so a longer list is the same screen", () => {
-    const short = app(element("table", undefined, [row("a"), row("b")]));
-    const long = app(element("table", undefined, [row("a"), row("b"), row("c"), row("d")]));
+    const short = app(element("table", undefined, { children: [row("a"), row("b")] }));
+    const long = app(element("table", undefined, { children: [row("a"), row("b"), row("c"), row("d")] }));
     expect(screenFingerprint(long)).toBe(screenFingerprint(short));
   });
 
@@ -34,12 +29,12 @@ describe("screenFingerprint", () => {
     const today = app(
       element("button", "Nov 29"),
       element("button", "Ann wrote a long message here"),
-      element("cell", undefined, [element("button", "Ann")]),
+      element("cell", undefined, { children: [element("button", "Ann")] }),
     );
     const later = app(
       element("button", "Dec 3"),
       element("button", "Bo sent another long message"),
-      element("cell", undefined, [element("button", "Bo")]),
+      element("cell", undefined, { children: [element("button", "Bo")] }),
     );
     expect(screenFingerprint(later)).toBe(screenFingerprint(today));
   });
