@@ -108,8 +108,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       designlane:
-        specifier: 0.6.0
-        version: 0.6.0
+        specifier: 0.7.0
+        version: 0.7.0
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -1063,8 +1063,8 @@ packages:
     resolution: {integrity: sha512-0je+qPKHEMohvfRTCEo3CrPG6cAzAYgmzKyxRiYSSDkS6eGJdyVJm7WaYA5ECaAD9wLB2T4EEeymA5aFVcYXCA==}
     engines: {node: '>=6'}
 
-  designlane@0.6.0:
-    resolution: {integrity: sha512-VT9+isO123dzHLxz0MwbuGzVhX28hRWlguP1TP8LcKm/UWioKY6k3KC8plOo0VwJk08Ycfe/vDqNo25pEWMbEg==}
+  designlane@0.7.0:
+    resolution: {integrity: sha512-Bh5bOVbBvZazl1g7mzgRzzRaMgUZq/0Zg/TVHxcewyWxtqjszR16FK2sheYSxjUI+QyMMuVcVMcwOtkhGMNqLw==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -2592,7 +2592,7 @@ snapshots:
 
   dequal@2.0.3: {}
 
-  designlane@0.6.0:
+  designlane@0.7.0:
     dependencies:
       '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
       typescript: 5.9.3

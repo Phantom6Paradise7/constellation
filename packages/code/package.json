@@ -33,7 +33,7 @@
   },
   "dependencies": {
     "@codual/constellation-core": "workspace:*",
-    "designlane": "0.6.0",
+    "designlane": "0.7.0",
     "zod": "4.6.7"
   }
 }
