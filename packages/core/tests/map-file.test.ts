@@ -52,6 +52,16 @@ describe("serializeMap and parseMap", () => {
     ]);
   });
 
+  it("keeps each screen's tappables with their states, sorted by key", () => {
+    const tappables = [
+      { key: "button:settings", name: "Settings", state: "tried" as const },
+      { key: "button:delete", name: "Delete", state: "skipped-risky" as const },
+      { key: "button:join", name: "Join", state: "untried" as const },
+    ];
+    const [read] = parseMap(serializeMap(map([screen("home", { tappables })]))).screens;
+    expect(read?.tappables).toEqual([tappables[1], tappables[2], tappables[0]]);
+  });
+
   it("sorts states by kind, then image, then when they were seen", () => {
     const states = [
       { kind: "other" as const, image: image("b"), seenAt: "2026-11-28T10:00:00.000Z" },
@@ -106,6 +116,14 @@ describe("parseMap", () => {
       { kind: "default" as const, image: "images/home.png", seenAt: "2026-11-28T10:00:00.000Z" },
     ];
     expect(parseObject(map([screen("home", { states })]))).toThrow(/images\/<sha-256>\.webp/);
+  });
+
+  it("refuses a screen that lists an element twice", () => {
+    const twice = [
+      { key: "button:join", name: "Join", state: "untried" as const },
+      { key: "button:join", name: "Join", state: "tried" as const },
+    ];
+    expect(parseObject(map([screen("home", { tappables: twice })]))).toThrow(/lists an element twice/);
   });
 
   it("refuses a screen with no states", () => {

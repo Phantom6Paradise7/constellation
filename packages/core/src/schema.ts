@@ -6,6 +6,8 @@ const IMAGE_PATH = /^images\/[0-9a-f]{64}\.webp$/;
 export const platformSchema = z.enum(["ios", "android", "react-native"]);
 export const stateKindSchema = z.enum(["default", "loading", "empty", "error", "other"]);
 export const linkKindSchema = z.enum(["push", "sheet", "tab", "back", "deeplink", "other"]);
+/** Whether exploring has tapped an element yet, or leaves it alone because tapping it could do harm. */
+export const elementStateSchema = z.enum(["untried", "tried", "skipped-risky"]);
 
 const DRIVE_PREFIX = /^[A-Za-z]:/;
 
@@ -27,11 +29,20 @@ export const screenStateSchema = z.strictObject({
   seenAt: z.iso.datetime(),
 });
 
+/** Something on a screen that can be tapped, so a later run carries on where this one left off. */
+export const tappableSchema = z.strictObject({
+  /** Its role and id or label, the same on every visit wherever it sits. */
+  key: z.string().min(1),
+  name: z.string().min(1),
+  state: elementStateSchema,
+});
+
 export const screenSchema = z.strictObject({
   /** Stays the same across runs, so links and history can refer to it. */
   id: z.string().min(1),
   name: z.string().min(1),
   states: z.array(screenStateSchema).min(1),
+  tappables: z.array(tappableSchema),
   source: sourceSchema.optional(),
 });
 
@@ -59,6 +70,8 @@ function mapProblems(map: z.infer<typeof mapShape>): string[] {
   for (const screen of map.screens) {
     if (screenIds.has(screen.id)) problems.push(`Screen ${screen.id} appears twice.`);
     screenIds.add(screen.id);
+    const keys = new Set(screen.tappables.map((tappable) => tappable.key));
+    if (keys.size < screen.tappables.length) problems.push(`Screen ${screen.id} lists an element twice.`);
   }
   const linkKeys = new Set<string>();
   for (const link of map.links) {
@@ -73,7 +86,7 @@ function mapProblems(map: z.infer<typeof mapShape>): string[] {
   return problems;
 }
 
-/** Every link joins two screens in the map, and no screen id or link (from, to, trigger) repeats. */
+/** Every link joins two screens in the map, and no screen id, element on a screen or link (from, to, trigger) repeats. */
 export const mapSchema = mapShape.superRefine((map, context) => {
   for (const message of mapProblems(map)) context.addIssue({ code: "custom", message });
 });
@@ -83,6 +96,8 @@ export type StateKind = z.infer<typeof stateKindSchema>;
 export type LinkKind = z.infer<typeof linkKindSchema>;
 export type Source = z.infer<typeof sourceSchema>;
 export type ScreenState = z.infer<typeof screenStateSchema>;
+export type ElementState = z.infer<typeof elementStateSchema>;
+export type Tappable = z.infer<typeof tappableSchema>;
 export type Screen = z.infer<typeof screenSchema>;
 export type Link = z.infer<typeof linkSchema>;
 export type ConstellationMap = z.infer<typeof mapSchema>;

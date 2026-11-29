@@ -26,6 +26,7 @@
     "prepack": "pnpm build && node -e \"for (const f of ['LICENSE','NOTICE']) fs.copyFileSync('../../' + f, f)\""
   },
   "dependencies": {
+    "@codual/constellation-explore": "workspace:*",
     "@codual/constellation-runner": "workspace:*",
     "zod": "4.6.7"
   }

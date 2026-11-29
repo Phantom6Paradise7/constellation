@@ -1,4 +1,11 @@
-import { type ConstellationMap, type Link, mapSchema, type Screen, type ScreenState } from "./schema.js";
+import {
+  type ConstellationMap,
+  type Link,
+  mapSchema,
+  type Screen,
+  type ScreenState,
+  type Tappable,
+} from "./schema.js";
 
 const INDENT = 2;
 
@@ -8,22 +15,23 @@ export function parseMap(text: string): ConstellationMap {
 }
 
 /**
- * Writes a map as file text, the same bytes for the same map whatever order its keys, screens, states and links
+ * Writes a map as file text, the same bytes for the same map whatever order its keys, screens, states, tappables and links
  * came in, so the file diffs cleanly in git. Throws if the map isn't valid.
  */
 export function serializeMap(map: ConstellationMap): string {
   const valid = mapSchema.parse(map);
   const sorted: ConstellationMap = {
     ...valid,
-    screens: valid.screens.map(withSortedStates).sort(compareScreens),
+    screens: valid.screens.map(withSortedLists).sort(compareScreens),
     links: [...valid.links].sort(compareLinks),
   };
   return `${JSON.stringify(sorted, withSortedKeys, INDENT)}\n`;
 }
 
-const withSortedStates = (screen: Screen): Screen => ({
+const withSortedLists = (screen: Screen): Screen => ({
   ...screen,
   states: [...screen.states].sort(compareStates),
+  tappables: [...screen.tappables].sort(compareTappables),
 });
 
 const compareScreens = (a: Screen, b: Screen) => compareText(a.id, b.id);
@@ -33,6 +41,8 @@ const compareLinks = (a: Link, b: Link) =>
 
 const compareStates = (a: ScreenState, b: ScreenState) =>
   compareText(a.kind, b.kind) || compareText(a.image, b.image) || compareText(a.seenAt, b.seenAt);
+
+const compareTappables = (a: Tappable, b: Tappable) => compareText(a.key, b.key);
 
 // By UTF-16 code unit rather than locale, so every machine sorts the same way.
 function compareText(a: string, b: string): number {

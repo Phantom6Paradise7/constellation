@@ -1,6 +1,8 @@
 export { parseMap, serializeMap } from "./map-file.js";
 export {
   type ConstellationMap,
+  type ElementState,
+  elementStateSchema,
   type Link,
   type LinkKind,
   linkKindSchema,
@@ -16,4 +18,6 @@ export {
   screenStateSchema,
   sourceSchema,
   stateKindSchema,
+  type Tappable,
+  tappableSchema,
 } from "./schema.js";

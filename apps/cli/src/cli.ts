@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 import { readFile } from "node:fs/promises";
 import { z } from "zod";
+import { explore } from "./explore.js";
 import { reply } from "./reply.js";
 import { run } from "./run.js";
 
 const packageSchema = z.object({ version: z.string() });
 
 const [command, ...rest] = process.argv.slice(2);
-if (command === "run") {
-  await run(rest).catch((error: unknown) => {
+if (command === "run" || command === "explore") {
+  await (command === "run" ? run : explore)(rest).catch((error: unknown) => {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
     process.exitCode = 1;
   });

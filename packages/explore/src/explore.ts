@@ -1,0 +1,148 @@
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { type ConstellationMap, parseMap, serializeMap } from "@codual/constellation-core";
+import { type AgentExit, startAgent } from "./agent-process.js";
+import type { AgentAdapter, Spend } from "./agents.js";
+import {
+  type Budget,
+  Exploration,
+  type ExploredApp,
+  type SettleTiming,
+  type StopReason,
+} from "./exploration.js";
+import { explorationInstruction, type Focus } from "./instruction.js";
+import { serveTools } from "./server.js";
+
+export const MAP_FILE = "constellation.map.json";
+export const DEFAULT_BUDGET: Budget = { maxActions: 200, maxActionsWithoutNewScreen: 25 };
+/** How long an agent told to stop gets to finish its turn before it is stopped. */
+const WIND_DOWN_MS = 10_000;
+const ERROR_LINES = 5;
+
+export interface ExploreOptions {
+  app: ExploredApp;
+  appName: string;
+  /** Where the map file and its images are written; a map already there is carried on from. */
+  mapFolder: string;
+  agent: AgentAdapter;
+  focus: Focus;
+  minutes: number;
+  budget?: Budget;
+  /** Stops exploring early; the map found so far is still written. */
+  signal?: AbortSignal;
+  now?: () => Date;
+  settle?: SettleTiming;
+}
+
+export interface ExploreResult {
+  stop: StopReason;
+  map: ConstellationMap;
+  actions: number;
+  seconds: number;
+  /** Undefined when the agent didn't run or didn't say. */
+  spend: Spend | undefined;
+  mapFile: string;
+  /** The agent's last error lines, when it failed. */
+  agentError: string | undefined;
+}
+
+/**
+ * Looks at the first screen, then lets the agent explore until it calls done, a limit is reached or it exits, and
+ * writes the map. It doesn't start the agent when the first screen asks to sign in or nothing is left to try.
+ */
+export async function explore(options: ExploreOptions): Promise<ExploreResult> {
+  const startedAt = Date.now();
+  const budget = options.budget ?? DEFAULT_BUDGET;
+  await mkdir(options.mapFolder, { recursive: true });
+  const mapFile = path.join(options.mapFolder, MAP_FILE);
+  const previous = await readMap(mapFile);
+  const exploration = new Exploration({ ...options, budget, previous });
+  const interrupt = () => exploration.finish({ kind: "interrupted" });
+  if (options.signal?.aborted === true) interrupt();
+  options.signal?.addEventListener("abort", interrupt);
+  try {
+    const first = await exploration.look();
+    const run = first.stop === undefined ? await runAgent(exploration, { ...options, budget }) : undefined;
+    return await finishRun(exploration, options, { startedAt, mapFile, run });
+  } finally {
+    options.signal?.removeEventListener("abort", interrupt);
+  }
+}
+
+interface Run {
+  exit: AgentExit;
+  spend: Spend | undefined;
+}
+
+async function finishRun(
+  exploration: Exploration,
+  options: ExploreOptions,
+  { startedAt, mapFile, run }: { startedAt: number; mapFile: string; run: Run | undefined },
+): Promise<ExploreResult> {
+  const stop = await exploration.stopped;
+  const map = exploration.map();
+  await writeFile(mapFile, serializeMap(map));
+  return {
+    stop,
+    map,
+    actions: exploration.actions,
+    seconds: Math.round((Date.now() - startedAt) / 1000),
+    spend: run?.spend,
+    mapFile,
+    // An agent stopped for another reason may exit with an error from being stopped; that's not news.
+    agentError:
+      run !== undefined && stop.kind === "agent-exited"
+        ? agentError(options.agent.name, run.exit)
+        : undefined,
+  };
+}
+
+/** Runs the agent until exploring stops, then stops it; it never outlives this call. */
+async function runAgent(
+  exploration: Exploration,
+  options: ExploreOptions & { budget: Budget },
+): Promise<Run> {
+  const { agent, focus, minutes, budget } = options;
+  const served = await serveTools(exploration);
+  const folder = await mkdtemp(path.join(tmpdir(), "constellation-agent-"));
+  const timer = setTimeout(() => exploration.finish({ kind: "time-up" }), minutes * 60_000);
+  try {
+    const command = agent.command(explorationInstruction({ focus, minutes, budget }), served.server);
+    for (const file of command.files) {
+      await writeFile(path.join(folder, file.path), file.text, { mode: 0o600 });
+    }
+    const meter = agent.meter();
+    const running = startAgent(command, { folder, passEnv: agent.passEnv, onLine: meter.read });
+    const exited = running.exited.finally(() => exploration.finish({ kind: "agent-exited" }));
+    try {
+      await exploration.stopped;
+      await Promise.race([exited, delay(WIND_DOWN_MS)]);
+    } finally {
+      running.stop();
+    }
+    return { exit: await exited, spend: meter.spend() };
+  } finally {
+    clearTimeout(timer);
+    await served.close();
+    await rm(folder, { recursive: true, force: true });
+  }
+}
+
+/** The map an earlier run left, or undefined on the first run. */
+async function readMap(file: string): Promise<ConstellationMap | undefined> {
+  try {
+    return parseMap(await readFile(file, "utf8"));
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") return undefined;
+    throw error;
+  }
+}
+
+function agentError(name: string, exit: AgentExit): string | undefined {
+  if (exit.outcome === "failed-to-start") return `${name} couldn't start (${exit.reason}). Is it installed?`;
+  if (exit.code === 0 || exit.code === null) return undefined;
+  const lines = exit.stderr.trim().split("\n").slice(-ERROR_LINES).join("\n");
+  return `${name} stopped with an error${lines === "" ? "." : `:\n${lines}`}`;
+}

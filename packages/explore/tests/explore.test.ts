@@ -1,0 +1,114 @@
+import { readdir, readFile } from "node:fs/promises";
+import path from "node:path";
+import { parseMap } from "@codual/constellation-core";
+import { describe, expect, it } from "vitest";
+import { type ExploreOptions, explore, MAP_FILE } from "../src/explore.js";
+import { formatSummary } from "../src/summary.js";
+import { TOOL_NAMES } from "../src/tools.js";
+import { AT_TEN, fakeApp, NO_WAIT, TABLES, tempFolder } from "./helpers/fake-app.js";
+import { readTranscript, type ScriptedCall, scriptedAgent, transcriptIn } from "./helpers/scripted-agent.js";
+
+const JOIN_AND_BACK: ScriptedCall[] = [
+  { tool: "look" },
+  { tool: "tap", args: { element: "Join a table" } },
+  { tool: "look" },
+  { tool: "back" },
+  { tool: "done", args: { reason: "Saw the tables and the join sheet." } },
+];
+
+async function scriptedRun(calls: readonly ScriptedCall[], overrides: Partial<ExploreOptions> = {}) {
+  const work = await tempFolder();
+  const transcript = transcriptIn(work);
+  const mapFolder = overrides.mapFolder ?? path.join(work, ".constellation");
+  const result = await explore({
+    app: fakeApp(TABLES, "home"),
+    appName: "Tables",
+    mapFolder,
+    agent: scriptedAgent(calls, transcript),
+    focus: "everything",
+    minutes: 1,
+    now: AT_TEN,
+    settle: NO_WAIT,
+    ...overrides,
+  });
+  return { result, mapFolder, transcript: await readTranscript(transcript).catch(() => undefined) };
+}
+
+describe("explore with a scripted agent over the MCP server", () => {
+  it("offers only Constellation's tools and tells the agent how to explore", async () => {
+    const { transcript } = await scriptedRun([{ tool: "done", args: { reason: "Nothing to do." } }]);
+    expect(transcript?.tools.sort()).toEqual([...TOOL_NAMES].sort());
+    expect(transcript?.instruction).toMatch(/Use only the constellation tools/);
+    expect(transcript?.instruction).toMatch(/Untried here/);
+    expect(transcript?.instruction).toMatch(/don't delete, pay, buy/);
+  });
+
+  it("records the screens and links the agent finds, with the untried list changing after a tap", async () => {
+    const { result, transcript } = await scriptedRun(JOIN_AND_BACK);
+    const answers = transcript?.answers.map((answer) => answer.text ?? "") ?? [];
+    expect(answers[0]).toMatch(/"Tables" \(seen before\)\.\nUntried here: "Join a table", "Settings"\./);
+    expect(answers[3]).toMatch(/"Tables" \(seen before\)\.\nUntried here: "Settings"\./);
+    expect(result.stop).toEqual({ kind: "done", reason: "Saw the tables and the join sheet." });
+    expect(result.map.links.map((link) => link.trigger).sort()).toEqual(["Swipe down", "Tap Join a table"]);
+    expect(result.spend).toEqual({ usd: 0.25 });
+    expect(formatSummary(result)).toMatch(/2 screens, 2 links, 2 actions, cost \$0\.25\./);
+    expect(formatSummary(result)).toMatch(/Tables: untried Settings \(the agent finished first\)/);
+  });
+
+  it("writes the same map file for the same exploration", async () => {
+    const first = await scriptedRun(JOIN_AND_BACK);
+    const second = await scriptedRun(JOIN_AND_BACK);
+    const text = await readFile(path.join(first.mapFolder, MAP_FILE), "utf8");
+    expect(await readFile(path.join(second.mapFolder, MAP_FILE), "utf8")).toBe(text);
+    const images = parseMap(text).screens.map((screen) => screen.states[0]?.image.replace("images/", ""));
+    expect((await readdir(path.join(first.mapFolder, "images"))).sort()).toEqual(images.sort());
+  });
+
+  it("carries on from the map a run left in the folder", async () => {
+    const first = await scriptedRun(JOIN_AND_BACK);
+    const { result, transcript } = await scriptedRun(
+      [{ tool: "look" }, { tool: "done", args: { reason: "ok" } }],
+      {
+        mapFolder: first.mapFolder,
+      },
+    );
+    expect(transcript?.answers[0]?.text).toMatch(/Untried here: "Settings"\./);
+    expect(result.map.links).toHaveLength(2);
+  });
+
+  it("refuses tool calls once exploring has stopped, and tells the agent to call done", async () => {
+    const { result, transcript } = await scriptedRun(
+      [{ tool: "tap", args: { element: "Join a table" } }, { tool: "back" }, { tool: "look" }],
+      { budget: { maxActions: 1, maxActionsWithoutNewScreen: 10 } },
+    );
+    expect(transcript?.answers[0]?.text).toMatch(
+      /Exploring has stopped: The limit on actions was reached\. Call done/,
+    );
+    expect(result.actions).toBe(1);
+    expect(formatSummary(result)).toMatch(/untried Settings \(ran out of actions\)/);
+  });
+
+  it("returns a tool's error to the agent as text", async () => {
+    const { transcript } = await scriptedRun([
+      { tool: "tap", args: { element: "Nowhere" } },
+      { tool: "tap", args: { x: 1 } },
+      { tool: "done", args: { reason: "ok" } },
+    ]);
+    expect(transcript?.answers.slice(0, 2)).toMatchObject([
+      { isError: true, text: 'Nothing on screen has the id or label "Nowhere".' },
+      { isError: true, text: "Pass either element, or both x and y." },
+    ]);
+  });
+
+  it("doesn't start the agent when the first screen asks to sign in", async () => {
+    const { result, transcript } = await scriptedRun(JOIN_AND_BACK, { app: fakeApp(TABLES, "signIn") });
+    expect(result.stop).toEqual({ kind: "sign-in" });
+    expect(transcript).toBeUndefined();
+    expect(result.map.screens).toHaveLength(1);
+  });
+
+  it("stops at the time limit", async () => {
+    const { result } = await scriptedRun([{ tool: "look" }], { minutes: 0 });
+    expect(result.stop).toEqual({ kind: "time-up" });
+  });
+});

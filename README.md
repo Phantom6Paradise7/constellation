@@ -14,7 +14,8 @@ The map is a plain JSON file, written the same way every time, so it diffs clean
 ## Packages
 
 - `packages/core`: the map file format.
-- `packages/runner`: will run the agent's exploration.
+- `packages/runner`: builds your app and runs it on the simulator.
+- `packages/explore`: the tools your agent explores with, over MCP, and the map they record.
 - `apps/cli`: the `constellation` command.
 
 ## License

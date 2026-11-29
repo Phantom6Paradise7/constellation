@@ -1,0 +1,41 @@
+{
+  "name": "@codual/constellation-explore",
+  "version": "0.0.0",
+  "description": "The tools your coding agent explores your app with, over MCP, and the map they record.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/codual-ai/constellation.git",
+    "directory": "packages/explore"
+  },
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prepack": "pnpm build && node -e \"for (const f of ['LICENSE','NOTICE']) fs.copyFileSync('../../' + f, f)\""
+  },
+  "dependencies": {
+    "@codual/constellation-core": "workspace:*",
+    "@codual/constellation-runner": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "sharp": "0.35.5",
+    "zod": "4.6.7"
+  }
+}

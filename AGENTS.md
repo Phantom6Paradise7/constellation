@@ -7,7 +7,8 @@ links between them and the code behind each link, into one map file.
 ## Layout
 
 - `packages/core`: the map format. Zod schemas are the source of truth; types come from `z.infer`.
-- `packages/runner`: will run the exploration.
+- `packages/runner`: builds the app and runs it on the simulator: read the screen, tap, swipe, type.
+- `packages/explore`: the agent's tools over MCP, the coding agents that use them, and the map they record.
 - `apps/cli`: the `constellation` command.
 
 ## Rules

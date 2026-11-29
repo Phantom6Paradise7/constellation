@@ -12,8 +12,8 @@ export async function run(args: readonly string[]): Promise<void> {
   const folder = path.resolve(positionals[0] ?? ".");
   const stop = new AbortController();
   const interrupt = () => stop.abort(new Error("Stopped."));
-  process.once("SIGINT", interrupt);
-  process.once("SIGTERM", interrupt);
+  process.on("SIGINT", interrupt);
+  process.on("SIGTERM", interrupt);
   try {
     process.stdout.write(`Building the app and opening it on ${SIMULATOR_NAME}…\n`);
     const running = await openApp(folder, { signal: stop.signal });

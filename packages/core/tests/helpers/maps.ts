@@ -6,6 +6,7 @@ export const screen = (id: string, overrides: Partial<Screen> = {}): Screen => (
   id,
   name: id,
   states: [{ kind: "default", image: image("a"), seenAt: "2026-11-28T10:00:00.000Z" }],
+  tappables: [],
   ...overrides,
 });
 

@@ -1,0 +1,70 @@
+import path from "node:path";
+import { parseArgs } from "node:util";
+import {
+  AGENT_NAMES,
+  AGENTS,
+  explore as exploreApp,
+  FOCUSES,
+  formatSummary,
+} from "@codual/constellation-explore";
+import { openApp, SIMULATOR_NAME } from "@codual/constellation-runner";
+import { z } from "zod";
+
+const MAP_FOLDER = ".constellation";
+const optionsSchema = z.object({
+  minutes: z.coerce.number().positive().max(240),
+  focus: z.enum(FOCUSES),
+  agent: z.enum(AGENT_NAMES),
+});
+
+/**
+ * `constellation explore`: opens the app, lets the user's coding agent explore it with Constellation's tools, and
+ * writes the map and its screenshots.
+ */
+export async function explore(args: readonly string[]): Promise<void> {
+  const { positionals, values } = parseArgs({
+    args: [...args],
+    allowPositionals: true,
+    options: {
+      minutes: { type: "string", default: "10" },
+      focus: { type: "string", default: "everything" },
+      agent: { type: "string", default: "claude" },
+      out: { type: "string" },
+    },
+  });
+  const { minutes, focus, agent } = optionsSchema.parse(values);
+  const folder = path.resolve(positionals[0] ?? ".");
+  const mapFolder = path.resolve(values.out ?? path.join(folder, MAP_FOLDER));
+  const stop = new AbortController();
+  const interrupt = () => stop.abort(new Error("Stopped."));
+  process.on("SIGINT", interrupt);
+  process.on("SIGTERM", interrupt);
+  try {
+    process.stdout.write(`Building the app and opening it on ${SIMULATOR_NAME}…\n`);
+    const running = await openApp(folder, { signal: stop.signal });
+    try {
+      process.stdout.write(`Exploring with ${agent} for up to ${minutes} min…\n`);
+      const result = await exploreApp({
+        app: running,
+        appName: running.app.scheme,
+        mapFolder,
+        agent: AGENTS[agent],
+        focus,
+        minutes,
+        signal: stop.signal,
+      });
+      process.stdout.write(`\n${formatSummary(result)}\n`);
+      if (result.stop.kind === "sign-in") {
+        process.stdout.write(
+          `Sign in once in the app on ${SIMULATOR_NAME} (open it in Simulator), then explore again.\n`,
+        );
+      }
+      if (result.agentError !== undefined) throw new Error(result.agentError);
+    } finally {
+      await running.close();
+    }
+  } finally {
+    process.off("SIGINT", interrupt);
+    process.off("SIGTERM", interrupt);
+  }
+}
