@@ -1,0 +1,27 @@
+import path from "node:path";
+import { parseArgs } from "node:util";
+import { openApp, SIMULATOR_NAME } from "@codual/constellation-runner";
+
+/** `constellation run`: opens the app in the folder on Constellation's simulator, with an optional screenshot. */
+export async function run(args: readonly string[]): Promise<void> {
+  const { positionals, values } = parseArgs({
+    args: [...args],
+    allowPositionals: true,
+    options: { screenshot: { type: "string" } },
+  });
+  const folder = path.resolve(positionals[0] ?? ".");
+  process.stdout.write(`Building the app and opening it on ${SIMULATOR_NAME}…\n`);
+  const running = await openApp(folder);
+  const closeOnInterrupt = () => void running.close().finally(() => process.exit(130));
+  process.once("SIGINT", closeOnInterrupt);
+  try {
+    process.stdout.write(`Opened ${running.bundleId} (scheme ${running.app.scheme}).\n`);
+    if (values.screenshot !== undefined) {
+      await running.screenshot(path.resolve(values.screenshot));
+      process.stdout.write(`Saved a screenshot to ${values.screenshot}.\n`);
+    }
+  } finally {
+    process.off("SIGINT", closeOnInterrupt);
+    await running.close();
+  }
+}
