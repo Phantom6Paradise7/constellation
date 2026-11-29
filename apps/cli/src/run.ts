@@ -1,8 +1,8 @@
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { openApp, SIMULATOR_NAME } from "@codual/constellation-runner";
+import { formatScreen, openApp, SIMULATOR_NAME } from "@codual/constellation-runner";
 
-/** `constellation run`: opens the app in the folder on Constellation's simulator, with an optional screenshot. */
+/** `constellation run`: opens the app in the folder on Constellation's simulator and prints what is on screen. */
 export async function run(args: readonly string[]): Promise<void> {
   const { positionals, values } = parseArgs({
     args: [...args],
@@ -13,11 +13,13 @@ export async function run(args: readonly string[]): Promise<void> {
   const stop = new AbortController();
   const interrupt = () => stop.abort(new Error("Stopped."));
   process.once("SIGINT", interrupt);
+  process.once("SIGTERM", interrupt);
   try {
     process.stdout.write(`Building the app and opening it on ${SIMULATOR_NAME}…\n`);
     const running = await openApp(folder, { signal: stop.signal });
     try {
-      process.stdout.write(`Opened ${running.bundleId} (scheme ${running.app.scheme}).\n`);
+      process.stdout.write(`Opened ${running.bundleId} (scheme ${running.app.scheme}).\n\n`);
+      process.stdout.write(`${formatScreen(await running.describeScreen())}\n\n`);
       if (values.screenshot !== undefined) {
         await running.screenshot(path.resolve(values.screenshot));
         process.stdout.write(`Saved a screenshot to ${values.screenshot}.\n`);
@@ -27,5 +29,6 @@ export async function run(args: readonly string[]): Promise<void> {
     }
   } finally {
     process.off("SIGINT", interrupt);
+    process.off("SIGTERM", interrupt);
   }
 }

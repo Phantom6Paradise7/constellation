@@ -2,7 +2,7 @@ export const HELP = `Map every screen of your mobile app and how the screens con
 
 Usage:
   constellation run [folder] [--screenshot <file>]
-      Build the iOS app in the folder and open it on Codual's own simulator.
+      Build the iOS app in the folder, open it on Codual's own simulator and print what is on screen.
   constellation [options]
 
 Options:
