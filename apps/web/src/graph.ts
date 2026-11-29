@@ -1,15 +1,17 @@
-import type { Link, Screen } from "@codual/constellation-core";
+import { groupBy, type Link, type LinkInCode, linkInCode, type Screen } from "@codual/constellation-core";
 import type { Edge, Node } from "@xyflow/react";
-import { groupBy } from "./group-by.js";
-import { overlays, screenStates } from "./map-facts.js";
+import { LINK_IN_CODE_WORDS, overlays, screenStates } from "./map-facts.js";
 import type { MapModel } from "./map-model.js";
 import { counted } from "./words.js";
 
 type ScreenNodeData = { screen: Screen };
 export type ScreenNode = Node<ScreenNodeData, "screen">;
 
-/** Every link from one screen to another, drawn as one arrow. */
-export type LinkEdgeData = { label: string };
+/**
+ * Every link from one screen to another, drawn as one arrow; `inCode` is what the code check says of it, once the map
+ * has been checked against the code.
+ */
+export type LinkEdgeData = { label: string; inCode: LinkInCode | undefined };
 export type LinkEdge = Edge<LinkEdgeData, "link"> & { data: LinkEdgeData };
 
 export interface MapGraph {
@@ -35,7 +37,9 @@ export function mapGraph({ map, byId, order, start, launch }: MapModel): MapGrap
       ariaRole: "button",
       data: { screen },
     })),
-    edges: [...groupBy(map.links, edgeId)].map(([id, links]) => linkEdge(id, links, byId)),
+    edges: [...groupBy(map.links, edgeId)].map(([id, links]) =>
+      linkEdge(id, links, byId, map.code !== undefined),
+    ),
   };
 }
 
@@ -54,16 +58,24 @@ export function screenLabel(screen: Screen, role: string | undefined): string {
   return [screen.name, screenSummary(screen), role].filter(Boolean).join(", ");
 }
 
-function linkEdge(id: string, links: readonly Link[], byId: MapModel["byId"]): LinkEdge {
+function linkEdge(id: string, links: readonly Link[], byId: MapModel["byId"], isChecked: boolean): LinkEdge {
   const [first] = links;
   if (first === undefined) throw new Error("An edge needs a link.");
-  const label = links.map((link) => link.trigger).join(" or ");
+  const inCode = isChecked ? edgeInCode(links.map((link) => linkInCode(link, byId))) : undefined;
+  const triggers = links.map((link) => link.trigger).join(" or ");
+  const label = inCode === undefined ? triggers : `${triggers} · ${LINK_IN_CODE_WORDS[inCode]}`;
   return {
     id,
     type: "link",
     source: first.from,
     target: first.to,
     ariaLabel: `${label}: ${byId.get(first.from)?.name} to ${byId.get(first.to)?.name}`,
-    data: { label },
+    data: { label, inCode },
   };
+}
+
+/** An arrow is in code when any of its links is, and can't be checked only when none of them can. */
+function edgeInCode(states: readonly LinkInCode[]): LinkInCode {
+  if (states.includes("found")) return "found";
+  return states.includes("not found") ? "not found" : "not checkable";
 }

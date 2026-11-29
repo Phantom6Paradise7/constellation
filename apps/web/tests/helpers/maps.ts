@@ -66,3 +66,43 @@ export function withLaunchScreen(given: ConstellationMap = sampleMap()): Constel
     links: [...given.links, link("launch", "home", { trigger: "App opens", kind: "auto" })],
   };
 }
+
+/**
+ * The sample map checked against the code: Home and Settings drawn by their own views, List and Detail by one
+ * (`ItemsScreen`), only Home's Settings link found in the code, and an About screen not reached yet.
+ */
+export function checkedMap(given: ConstellationMap = sampleMap()): ConstellationMap {
+  const views: Readonly<Record<string, [string, number]>> = {
+    home: ["HomeScreen", 12],
+    settings: ["SettingsView", 8],
+    list: ["ItemsScreen", 20],
+    detail: ["ItemsScreen", 20],
+  };
+  return {
+    ...given,
+    version: 4,
+    screens: given.screens.map((each) => {
+      const view = views[each.id];
+      return view === undefined
+        ? each
+        : { ...each, view: view[0], source: { file: `App/${view[0]}.swift`, line: view[1] } };
+    }),
+    links: given.links.map((each) =>
+      each.trigger === "Tap Settings"
+        ? { ...each, source: { file: "App/HomeScreen.swift", line: 30 } }
+        : each,
+    ),
+    code: {
+      views: 5,
+      unreached: [
+        {
+          view: "AboutScreen",
+          source: { file: "App/AboutScreen.swift", line: 4 },
+          openedFrom: [
+            { view: "SettingsView", opening: "push", source: { file: "App/SettingsView.swift", line: 40 } },
+          ],
+        },
+      ],
+    },
+  };
+}

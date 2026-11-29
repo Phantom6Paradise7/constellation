@@ -1,4 +1,15 @@
-import type { ConstellationMap, Link, Screen, ScreenState, Tappable } from "@codual/constellation-core";
+import {
+  type ConstellationMap,
+  type Link,
+  type LinkInCode,
+  type Opening,
+  type Screen,
+  type ScreenState,
+  type Source,
+  type Tappable,
+  type UnreachedView,
+  viewTitle,
+} from "@codual/constellation-core";
 import { counted, joinDetails } from "./words.js";
 
 /** The screen the app opened on: the one seen first. Undefined for a map with no screens. */
@@ -81,3 +92,23 @@ export function untriedElements(screen: Screen): UntriedElement[] {
 }
 
 const seenTime = (state: ScreenState) => Date.parse(state.seenAt);
+
+/** Where in the code, short: "GameScreen.swift:96". */
+export const codeLine = ({ file, line }: Source) => `${file.split("/").at(-1)}:${line}`;
+
+/** The openings whose name isn't already a word: the others read as they are ("a sheet", "a push"). */
+const OPENING_NAMES: Readonly<Partial<Record<Opening, string>>> = {
+  fullScreen: "full-screen cover",
+  replace: "new start",
+};
+
+/** How the code opens a view not reached yet: "Opens from Settings as a push". */
+export const openingText = ({ view, opening }: UnreachedView["openedFrom"][number]) =>
+  `Opens from ${viewTitle(view)} as a ${OPENING_NAMES[opening] ?? opening}`;
+
+/** How each state of a link's code check reads, on the map and in the panel. */
+export const LINK_IN_CODE_WORDS: Readonly<Record<LinkInCode, string>> = {
+  found: "in code",
+  "not found": "not found in code",
+  "not checkable": "can't be checked against code",
+};

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mapGraph } from "../src/graph.js";
 import { firstShown, mapModel } from "../src/map-model.js";
 import { pathTitle } from "../src/paths.js";
-import { sampleMap, withLaunchScreen } from "./helpers/maps.js";
+import { checkedMap, sampleMap, withLaunchScreen } from "./helpers/maps.js";
 
 describe("mapModel with a launch screen", () => {
   const model = mapModel(withLaunchScreen());
@@ -21,5 +21,12 @@ describe("mapModel with a launch screen", () => {
 
   it("starts the paths at the first screen, as without one", () => {
     expect(model.paths.map(pathTitle)).toEqual(mapModel(sampleMap()).paths.map(pathTitle));
+  });
+});
+
+describe("mapModel of a checked map", () => {
+  it("shows the screens one view draws as one, and screens of different views apart", () => {
+    const model = mapModel(checkedMap());
+    expect(model.order.map((screen) => screen.name)).toEqual(["Home", "List", "Settings", "Help"]);
   });
 });

@@ -1,5 +1,5 @@
 import type { ConstellationMap, Link, Screen } from "@codual/constellation-core";
-import { groupBy } from "./group-by.js";
+import { groupBy } from "@codual/constellation-core";
 
 /** The map with its screens by id and its links by where they start, worked out once. */
 export interface MapIndex {

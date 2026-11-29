@@ -1,8 +1,9 @@
-import type { Screen } from "@codual/constellation-core";
+import { coverageText, type Screen } from "@codual/constellation-core";
 import { type ReactNode, useEffect } from "react";
 import { CappedNote } from "./capped-note.js";
 import { coverState, exploredAt, screenDetail } from "./map-facts.js";
 import type { MapModel } from "./map-model.js";
+import { NotReached } from "./not-reached.js";
 import { PathCard } from "./path-card.js";
 import { Phone } from "./phone.js";
 import { screenAnchor, screenHref } from "./use-screen-anchor.js";
@@ -47,6 +48,14 @@ export function Gallery({ model, selectedId, onShowPath }: GalleryProps) {
             ))}
           </ul>
         </section>
+        {map.code && map.code.unreached.length > 0 && (
+          <section aria-labelledby="not-reached-title">
+            <SectionTitle id="not-reached-title" title="Not reached yet">
+              {coverageText(map.code)}. These are in the code, but exploring hasn't opened them.
+            </SectionTitle>
+            <NotReached views={map.code.unreached} />
+          </section>
+        )}
         <section aria-labelledby="paths-title">
           <SectionTitle id="paths-title" title="Paths">
             Ways from the start screen to where each part of the app ends, shortest first.

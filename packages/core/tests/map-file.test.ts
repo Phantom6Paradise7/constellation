@@ -161,8 +161,31 @@ describe("parseMap", () => {
     expect(parseMap(JSON.stringify(old))).toEqual(old);
   });
 
+  it("reads a version 3 map, written before the code check, as written", () => {
+    const old = homeAndSettings();
+    expect(old.version).toBe(3);
+    expect(parseMap(JSON.stringify(old))).toEqual(old);
+  });
+
+  it("writes the unreached views and how each opens in the same order whatever order they came in", () => {
+    const opener = (line: number) => ({
+      view: "Home",
+      opening: "push" as const,
+      source: { file: "Home.swift", line },
+    });
+    const view = (name: string) => ({
+      view: name,
+      source: { file: `${name}.swift`, line: 3 },
+      openedFrom: [opener(9), opener(4)],
+    });
+    const written = { ...map([]), code: { views: 3, unreached: [view("B"), view("A")] } };
+    const read = parseMap(serializeMap(written));
+    expect(read.code?.unreached.map((each) => each.view)).toEqual(["A", "B"]);
+    expect(read.code?.unreached[0]?.openedFrom.map((each) => each.source.line)).toEqual([4, 9]);
+  });
+
   it("refuses an unknown version", () => {
-    expect(parseObject({ ...map([]), version: 4 })).toThrow();
+    expect(parseObject({ ...map([]), version: 5 })).toThrow();
   });
 
   it("refuses unknown fields", () => {

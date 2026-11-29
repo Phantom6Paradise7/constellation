@@ -1,4 +1,4 @@
-import type { ConstellationMap, Link, Screen } from "@codual/constellation-core";
+import { type ConstellationMap, type Link, oneScreenPerView, type Screen } from "@codual/constellation-core";
 import { screenAreas } from "./areas.js";
 import { launchLink, startScreen } from "./map-facts.js";
 import { indexMap, inVisitOrder, type MapIndex } from "./map-index.js";
@@ -15,7 +15,9 @@ export interface MapModel extends MapIndex, MapPaths {
   areas: ReadonlyMap<string, string>;
 }
 
-export function mapModel(map: ConstellationMap): MapModel {
+/** The map as the page shows it: the screens one code view draws joined as one, with what it works out from them. */
+export function mapModel(file: ConstellationMap): MapModel {
+  const map = oneScreenPerView(file);
   const index = indexMap(map);
   const link = launchLink(map);
   const launchScreen = link === undefined ? undefined : index.byId.get(link.from);

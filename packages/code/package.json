@@ -1,0 +1,39 @@
+{
+  "name": "@codual/constellation-code",
+  "version": "0.0.0",
+  "description": "Ties the map to the app's code: the view that draws each screen, the line that opens each link, and the screens not reached yet.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/codual-ai/constellation.git",
+    "directory": "packages/code"
+  },
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prepack": "pnpm build && node -e \"for (const f of ['LICENSE','NOTICE']) fs.copyFileSync('../../' + f, f)\""
+  },
+  "dependencies": {
+    "@codual/constellation-core": "workspace:*",
+    "designlane": "0.6.0",
+    "zod": "4.6.7"
+  }
+}

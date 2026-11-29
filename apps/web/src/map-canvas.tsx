@@ -91,6 +91,7 @@ export function MapCanvas({ model, highlight, selectedId, onSelect }: MapCanvasP
       <Controls position="top-left" orientation="horizontal" showInteractive={false} />
       <MiniMap pannable zoomable ariaLabel="Overview of the map" style={MINIMAP_SIZE} />
       <FollowFocus highlight={highlight} screenId={selectedId} />
+      {model.map.code && <CodeLegend />}
       {layout.isGrid && (
         <Panel
           position="top-center"
@@ -100,6 +101,31 @@ export function MapCanvas({ model, highlight, selectedId, onSelect }: MapCanvasP
         </Panel>
       )}
     </ReactFlow>
+  );
+}
+
+/** What each arrow's line means, once the map has been checked against the code. */
+function CodeLegend() {
+  return (
+    <Panel
+      position="bottom-left"
+      className="flex gap-4 rounded-md border border-border bg-background px-2.5 py-1 text-xs text-muted-foreground"
+    >
+      <LegendItem label="In code" />
+      <LegendItem label="Not found in code" dashes="4 3" />
+      <LegendItem label="Can't be checked" dashes="1 3" />
+    </Panel>
+  );
+}
+
+function LegendItem({ label, dashes }: { label: string; dashes?: string }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <svg width="20" height="2" aria-hidden="true">
+        <line x1="0" y1="1" x2="20" y2="1" stroke="var(--edge)" strokeWidth="1.5" strokeDasharray={dashes} />
+      </svg>
+      {label}
+    </span>
   );
 }
 

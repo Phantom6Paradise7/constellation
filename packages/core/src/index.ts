@@ -1,6 +1,11 @@
-export { MAP_FILE, MAP_FOLDER, parseMap, serializeMap } from "./map-file.js";
+export { coverageText, viewTitle } from "./code-words.js";
+export { groupBy } from "./group-by.js";
+export { type LinkInCode, linkInCode, opensAView } from "./link-in-code.js";
+export { compareText, MAP_FILE, MAP_FOLDER, parseMap, serializeMap } from "./map-file.js";
 export {
+  type CodeCoverage,
   type ConstellationMap,
+  codeCoverageSchema,
   type ElementState,
   elementStateSchema,
   FIRST_CURRENT_IDS_VERSION,
@@ -10,6 +15,8 @@ export {
   linkSchema,
   MAP_VERSION,
   mapSchema,
+  type Opening,
+  openingSchema,
   type Platform,
   platformSchema,
   type Screen,
@@ -22,4 +29,7 @@ export {
   stateKindSchema,
   type Tappable,
   tappableSchema,
+  type UnreachedView,
+  unreachedViewSchema,
 } from "./schema.js";
+export { oneScreenPerView } from "./screens-by-view.js";

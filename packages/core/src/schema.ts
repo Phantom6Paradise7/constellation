@@ -55,7 +55,10 @@ export const screenSchema = z.strictObject({
   states: z.array(screenStateSchema).min(1),
   /** Missing in maps written before tappables were kept; read as none tried yet. */
   tappables: z.array(tappableSchema).default([]),
+  /** Where the code view that draws it is declared, from the code check. */
   source: sourceSchema.optional(),
+  /** That view's name in the code, such as `GameScreen`. */
+  view: z.string().min(1).optional(),
 });
 
 export const linkSchema = z.strictObject({
@@ -64,24 +67,61 @@ export const linkSchema = z.strictObject({
   /** What the user does to follow the link, such as "Tap Settings". */
   trigger: z.string().min(1),
   kind: linkKindSchema,
+  /** The line of code that opens `to` from `from`, when the code check found it. */
   source: sourceSchema.optional(),
+  /** Set when the code opens `to` from `from` on more than one line and nothing tells which. */
+  codeAmbiguous: z.literal(true).optional(),
   /** Whether following the link in the running app has shown it leads to `to`. */
   confirmed: z.boolean(),
 });
 
+/** How the code opens a screen; `fullScreen` covers everything, `replace` starts the navigation again from it. */
+export const openingSchema = z.enum([
+  "push",
+  "sheet",
+  "dialog",
+  "fullScreen",
+  "popover",
+  "tab",
+  "replace",
+  "pane",
+]);
+
+/** A view of the app's code that opens the unreached screen, and how. */
+const openerSchema = z.strictObject({
+  view: z.string().min(1),
+  opening: openingSchema,
+  source: sourceSchema,
+});
+
+/** A screen the code declares that exploring hasn't reached yet. */
+export const unreachedViewSchema = z.strictObject({
+  view: z.string().min(1),
+  source: sourceSchema,
+  openedFrom: z.array(openerSchema),
+});
+
+/** What the code check found: how many screens the code declares, and the ones not reached yet. */
+export const codeCoverageSchema = z.strictObject({
+  views: z.int().nonnegative(),
+  unreached: z.array(unreachedViewSchema),
+});
+
 /**
- * Version 2 added state keys, overlays and how each element is tried; version 3 the `auto` link kind. Older maps still
- * read, but a version 1 map's screen ids came from an older fingerprint.
+ * Version 2 added state keys, overlays and how each element is tried; version 3 the `auto` link kind; version 4 the
+ * code check (screens' views and the code's unreached screens). Older maps still read, but a version 1 map's screen
+ * ids came from an older fingerprint.
  */
-export const MAP_VERSION = 3;
+export const MAP_VERSION = 4;
 /** The first version whose screen ids today's fingerprint still gives. */
 export const FIRST_CURRENT_IDS_VERSION = 2;
 
 const mapShape = z.strictObject({
-  version: z.literal([1, FIRST_CURRENT_IDS_VERSION, MAP_VERSION]),
+  version: z.literal([1, FIRST_CURRENT_IDS_VERSION, 3, MAP_VERSION]),
   app: z.strictObject({ name: z.string().min(1), platform: platformSchema }),
   screens: z.array(screenSchema),
   links: z.array(linkSchema),
+  code: codeCoverageSchema.optional(),
 });
 
 function mapProblems(map: z.infer<typeof mapShape>): string[] {
@@ -120,4 +160,7 @@ export type ElementState = z.infer<typeof elementStateSchema>;
 export type Tappable = z.infer<typeof tappableSchema>;
 export type Screen = z.infer<typeof screenSchema>;
 export type Link = z.infer<typeof linkSchema>;
+export type Opening = z.infer<typeof openingSchema>;
+export type UnreachedView = z.infer<typeof unreachedViewSchema>;
+export type CodeCoverage = z.infer<typeof codeCoverageSchema>;
 export type ConstellationMap = z.infer<typeof mapSchema>;

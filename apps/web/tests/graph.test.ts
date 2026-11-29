@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mapGraph, screenLabel } from "../src/graph.js";
 import { mapModel } from "../src/map-model.js";
-import { sampleMap } from "./helpers/maps.js";
+import { checkedMap, sampleMap } from "./helpers/maps.js";
 
 const graphOf = () => mapGraph(mapModel(sampleMap()));
 
@@ -20,6 +20,21 @@ describe("mapGraph", () => {
     const { edges } = graphOf();
     expect(edges).toHaveLength(4);
     expect(edges.find((edge) => edge.target === "settings")?.data.label).toBe("Tap Settings or Swipe left");
+  });
+
+  it("marks each arrow of a checked map as in code, not found or not checkable, in its label too", () => {
+    const edges = mapGraph(mapModel(checkedMap())).edges;
+    const settings = edges.find((edge) => edge.target === "settings");
+    expect(settings?.data).toEqual({ label: "Tap Settings or Swipe left · in code", inCode: "found" });
+    expect(edges.find((edge) => edge.target === "list")?.data.inCode).toBe("not found");
+    expect(edges.find((edge) => edge.target === "home")?.data).toEqual({
+      label: "Tap Back · can't be checked against code",
+      inCode: "not checkable",
+    });
+  });
+
+  it("leaves the arrows of a map not checked against the code unmarked", () => {
+    expect(graphOf().edges.every((edge) => edge.data.inCode === undefined)).toBe(true);
   });
 
   it("gives an empty map no nodes or edges", () => {

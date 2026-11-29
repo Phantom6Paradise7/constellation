@@ -1,9 +1,11 @@
 import {
+  type CodeCoverage,
   type ConstellationMap,
   type Link,
   mapSchema,
   type Screen,
   type ScreenState,
+  type Source,
   type Tappable,
 } from "./schema.js";
 
@@ -20,8 +22,8 @@ export function parseMap(text: string): ConstellationMap {
 }
 
 /**
- * Writes a map as file text, the same bytes for the same map whatever order its keys, screens, states, tappables and links
- * came in, so the file diffs cleanly in git. Throws if the map isn't valid.
+ * Writes a map as file text, the same bytes for the same map whatever order its keys, screens, states, tappables, links
+ * and unreached views came in, so the file diffs cleanly in git. Throws if the map isn't valid.
  */
 export function serializeMap(map: ConstellationMap): string {
   const valid = mapSchema.parse(map);
@@ -29,6 +31,7 @@ export function serializeMap(map: ConstellationMap): string {
     ...valid,
     screens: valid.screens.map(withSortedLists).sort(compareScreens),
     links: [...valid.links].sort(compareLinks),
+    ...(valid.code && { code: withSortedViews(valid.code) }),
   };
   return `${JSON.stringify(sorted, withSortedKeys, INDENT)}\n`;
 }
@@ -44,6 +47,16 @@ const withSortedTappables = (state: ScreenState): ScreenState =>
     ? state
     : { ...state, tappables: [...state.tappables].sort(compareTappables) };
 
+const withSortedViews = (code: CodeCoverage): CodeCoverage => ({
+  ...code,
+  unreached: code.unreached
+    .map((view) => ({ ...view, openedFrom: [...view.openedFrom].sort(compareCodeViews) }))
+    .sort(compareCodeViews),
+});
+
+const compareCodeViews = (a: { view: string; source: Source }, b: { view: string; source: Source }) =>
+  compareText(a.source.file, b.source.file) || a.source.line - b.source.line || compareText(a.view, b.view);
+
 const compareScreens = (a: Screen, b: Screen) => compareText(a.id, b.id);
 
 const compareLinks = (a: Link, b: Link) =>
@@ -57,8 +70,8 @@ const compareStates = (a: ScreenState, b: ScreenState) =>
 
 const compareTappables = (a: Tappable, b: Tappable) => compareText(a.key, b.key);
 
-// By UTF-16 code unit rather than locale, so every machine sorts the same way.
-function compareText(a: string, b: string): number {
+/** By UTF-16 code unit rather than locale, so every machine sorts the same way. */
+export function compareText(a: string, b: string): number {
   if (a < b) return -1;
   if (a > b) return 1;
   return 0;

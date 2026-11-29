@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { mapModel } from "../src/map-model.js";
 import { ScreenPanel } from "../src/screen-panel.js";
-import { sampleMap } from "./helpers/maps.js";
+import { checkedMap, sampleMap } from "./helpers/maps.js";
 
 function renderPanel(screenId: string, map: ConstellationMap = sampleMap()) {
   const shown = map.screens.find((each) => each.id === screenId)!;
@@ -74,7 +74,27 @@ describe("ScreenPanel", () => {
     const { panel } = renderPanel("detail");
     expect(within(panel).getByText("List · 0 elements")).toBeInTheDocument();
     expect(within(listUnder(panel, "On paths")).getByText("Home to Detail")).toBeInTheDocument();
-    expect(listUnder(panel, "Code")).toHaveTextContent("Not linked to code yet.");
+    expect(listUnder(panel, "Code")).toHaveTextContent("Not checked against the code yet.");
+  });
+
+  it("shows where the screen's view and each link are in the code, once checked", () => {
+    const { panel } = renderPanel("home", checkedMap());
+    expect(listUnder(panel, "Code")).toHaveTextContent(
+      "In code: HomeScreen.swift:12Home screen · HomeScreen",
+    );
+    const leadsTo = listUnder(panel, "Leads to");
+    expect(within(leadsTo).getByRole("button", { name: /Tap Settings/ })).toHaveTextContent(
+      "In code: HomeScreen.swift:30",
+    );
+    expect(within(leadsTo).getByRole("button", { name: /^List/ })).toHaveTextContent("Not found in code");
+    expect(within(panel).getByRole("button", { name: /Tap Back/ })).toHaveTextContent(
+      "Can't be checked against code",
+    );
+  });
+
+  it("says when no view in the code matched a checked screen", () => {
+    const { panel } = renderPanel("help", checkedMap());
+    expect(listUnder(panel, "Code")).toHaveTextContent("Not sure which view in the code draws this screen.");
   });
 
   it("leaves out the list of untried elements when everything was tried", () => {

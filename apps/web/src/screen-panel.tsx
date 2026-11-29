@@ -1,6 +1,8 @@
-import type { Link, Screen, ScreenState } from "@codual/constellation-core";
+import { type Link, linkInCode, type Screen, type ScreenState, viewTitle } from "@codual/constellation-core";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import {
+  codeLine,
+  LINK_IN_CODE_WORDS,
   linksInto,
   linksOutOf,
   overlays,
@@ -29,6 +31,7 @@ export function ScreenPanel({ model, screen, onSelect, onClose }: ScreenPanelPro
   const untried = untriedElements(screen);
   const onPaths = paths.filter((path) => path.screens.includes(screen));
   const opensHere = screen === firstShown(model);
+  const isChecked = map.code !== undefined;
 
   // Mounted once per screen (the page keys it by screen), so focus moves here each time a screen opens, and back to
   // what opened it (a screen on the map or in the gallery) when it closes.
@@ -90,6 +93,7 @@ export function ScreenPanel({ model, screen, onSelect, onClose }: ScreenPanelPro
             links={linksInto(map, screen.id)}
             other={(link) => link.from}
             byId={byId}
+            isChecked={isChecked}
             onSelect={onSelect}
             none={opensHere ? undefined : "No link found to here yet."}
           />
@@ -99,6 +103,7 @@ export function ScreenPanel({ model, screen, onSelect, onClose }: ScreenPanelPro
             links={linksOutOf(map, screen.id)}
             other={(link) => link.to}
             byId={byId}
+            isChecked={isChecked}
             onSelect={onSelect}
             none="No link found from here yet."
           />
@@ -121,9 +126,7 @@ export function ScreenPanel({ model, screen, onSelect, onClose }: ScreenPanelPro
           </Part>
         )}
         <Part title="Code">
-          <p className="font-mono text-xs text-muted-foreground">
-            {screen.source ? `${screen.source.file}:${screen.source.line}` : "Not linked to code yet."}
-          </p>
+          <ScreenCode screen={screen} isChecked={isChecked} />
         </Part>
       </div>
     </section>
@@ -148,7 +151,7 @@ function Pictures({ screen, states }: { screen: Screen; states: readonly ScreenS
       {states.map((state) => (
         <li key={`${state.kind} ${state.key} ${state.image}`}>
           <figure>
-            <Phone image={state.image} alt={stateName(screen, state)} />
+            <Phone image={state.image} alt={stateName(screen, state)} isEager />
             <figcaption className="mt-2 text-xs">
               <span className="font-medium">{state.kind}</span>
               {state.key !== "" && <span className="block truncate text-muted-foreground">{state.key}</span>}
@@ -160,17 +163,50 @@ function Pictures({ screen, states }: { screen: Screen; states: readonly ScreenS
   );
 }
 
+function ScreenCode({ screen, isChecked }: { screen: Screen; isChecked: boolean }) {
+  if (screen.source === undefined || screen.view === undefined) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        {isChecked
+          ? "Not sure which view in the code draws this screen."
+          : "Not checked against the code yet."}
+      </p>
+    );
+  }
+  return (
+    <p className="text-sm" title={`${screen.source.file}:${screen.source.line}`}>
+      In code: <span className="font-mono text-xs">{codeLine(screen.source)}</span>
+      <span className="block text-xs text-muted-foreground">
+        {viewTitle(screen.view)} · <span className="font-mono">{screen.view}</span>
+      </span>
+    </p>
+  );
+}
+
+/** Where the code opens the link, or why it couldn't say, once the map has been checked against the code. */
+function LinkCode({ link, byId }: { link: Link; byId: MapModel["byId"] }) {
+  const inCode = linkInCode(link, byId);
+  return (
+    <span className="block font-mono text-[11px] text-muted-foreground">
+      {link.source ? `In code: ${codeLine(link.source)}` : upperFirst(LINK_IN_CODE_WORDS[inCode])}
+    </span>
+  );
+}
+
+const upperFirst = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+
 interface LinkListProps {
   links: readonly Link[];
   /** The screen at the link's other end. */
   other: (link: Link) => string;
   byId: MapModel["byId"];
+  isChecked: boolean;
   onSelect: (screenId: string) => void;
   /** What to say when there are no links; nothing when undefined. */
   none: string | undefined;
 }
 
-function LinkList({ links, other, byId, onSelect, none }: LinkListProps) {
+function LinkList({ links, other, byId, isChecked, onSelect, none }: LinkListProps) {
   if (links.length === 0) return none && <p className="text-sm text-muted-foreground">{none}</p>;
   return (
     <ul className="-mx-2">
@@ -183,6 +219,7 @@ function LinkList({ links, other, byId, onSelect, none }: LinkListProps) {
           >
             <span className="block text-sm font-medium">{byId.get(other(link))?.name ?? other(link)}</span>
             <span className="block text-xs text-muted-foreground">{link.trigger}</span>
+            {isChecked && <LinkCode link={link} byId={byId} />}
           </button>
         </li>
       ))}

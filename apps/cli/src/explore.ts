@@ -1,5 +1,6 @@
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { checkProject, formatCheck } from "@codual/constellation-code";
 import { MAP_FOLDER } from "@codual/constellation-core";
 import {
   AGENT_NAMES,
@@ -54,6 +55,7 @@ export async function explore(args: readonly string[]): Promise<void> {
         signal: stop.signal,
       });
       process.stdout.write(`\n${formatSummary(result)}\n`);
+      await checkCode(folder, mapFolder);
       if (result.stop.kind === "sign-in") {
         process.stdout.write(
           `Sign in once in the app on ${SIMULATOR_NAME} (open it in Simulator), then explore again.\n`,
@@ -66,5 +68,16 @@ export async function explore(args: readonly string[]): Promise<void> {
   } finally {
     process.off("SIGINT", interrupt);
     process.off("SIGTERM", interrupt);
+  }
+}
+
+/** Checks the new map against the code; a check that can't run (no SwiftUI code) doesn't fail the exploring. */
+async function checkCode(folder: string, mapFolder: string) {
+  try {
+    process.stdout.write(`\n${formatCheck(await checkProject(folder, mapFolder))}\n`);
+  } catch (error) {
+    process.stdout.write(
+      `\nCouldn't check the map against the code: ${error instanceof Error ? error.message : String(error)}\n`,
+    );
   }
 }

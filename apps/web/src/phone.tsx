@@ -9,15 +9,17 @@ interface PhoneProps {
   /** Empty when a nearby label already names the screen. */
   alt: string;
   isSelected?: boolean;
+  /** Loads at once rather than when scrolled near: a panel jumps straight to any of its few pictures. */
+  isEager?: boolean;
 }
 
 /** A screenshot in a phone's shape, with corners that round the same at any size. */
-export function Phone({ image, alt, isSelected = false }: PhoneProps) {
+export function Phone({ image, alt, isSelected = false, isEager = false }: PhoneProps) {
   return (
     <img
       src={mapFileUrl(image)}
       alt={alt}
-      loading="lazy"
+      loading={isEager ? "eager" : "lazy"}
       decoding="async"
       draggable={false}
       style={{ aspectRatio: PHONE_ASPECT_RATIO }}

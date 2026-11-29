@@ -6,7 +6,10 @@ Usage:
   constellation explore [folder] [--minutes 10] [--focus everything|journey|edges] [--agent claude|codex]
                         [--out <folder>]
       Let your coding agent explore the app, then write the map and its screenshots to .constellation
-      (or --out). A map already there is carried on from.
+      (or --out), and check it against the app's code. A map already there is carried on from.
+  constellation check [folder] [--out <folder>]
+      Tie the map to the app's SwiftUI code again without exploring: the view behind each screen, the line
+      behind each link, and the screens not reached yet.
   constellation map [folder]
       Show the map in .constellation in your browser, from a local server, and keep it current.
   constellation [options]
