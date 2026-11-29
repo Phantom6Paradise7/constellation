@@ -2,14 +2,22 @@
 import { readFile } from "node:fs/promises";
 import { z } from "zod";
 import { explore } from "./explore.js";
+import { map } from "./map.js";
 import { reply } from "./reply.js";
 import { run } from "./run.js";
 
 const packageSchema = z.object({ version: z.string() });
 
-const [command, ...rest] = process.argv.slice(2);
-if (command === "run" || command === "explore") {
-  await (command === "run" ? run : explore)(rest).catch((error: unknown) => {
+const COMMANDS: ReadonlyMap<string, (args: readonly string[]) => Promise<void>> = new Map([
+  ["run", run],
+  ["explore", explore],
+  ["map", map],
+]);
+
+const [command = "", ...rest] = process.argv.slice(2);
+const runCommand = COMMANDS.get(command);
+if (runCommand !== undefined) {
+  await runCommand(rest).catch((error: unknown) => {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
     process.exitCode = 1;
   });

@@ -156,8 +156,13 @@ describe("parseMap", () => {
     expect(read.screens[0]?.states.map((state) => state.key)).toEqual(["", ""]);
   });
 
+  it("reads a version 2 map as written", () => {
+    const old = { ...homeAndSettings(), version: 2 };
+    expect(parseMap(JSON.stringify(old))).toEqual(old);
+  });
+
   it("refuses an unknown version", () => {
-    expect(parseObject({ ...map([]), version: 3 })).toThrow();
+    expect(parseObject({ ...map([]), version: 4 })).toThrow();
   });
 
   it("refuses unknown fields", () => {

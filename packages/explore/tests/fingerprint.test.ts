@@ -1,6 +1,7 @@
+import type { Link } from "@codual/constellation-core";
 import type { ScreenElement } from "@codual/constellation-runner";
 import { describe, expect, it } from "vitest";
-import { screenFingerprint, screenName, screenSkeleton } from "../src/fingerprint.js";
+import { namesFromLinks, screenFingerprint, screenName, screenSkeleton } from "../src/fingerprint.js";
 import { element } from "./helpers/elements.js";
 import { recorded } from "./helpers/recorded.js";
 
@@ -88,6 +89,36 @@ describe("screenSkeleton", () => {
   });
 });
 
+describe("namesFromLinks", () => {
+  const into = (to: string, trigger: string, kind: Link["kind"] = "push"): Link => ({
+    from: "a",
+    to,
+    trigger,
+    kind,
+    confirmed: true,
+  });
+
+  it("names a screen after the most descriptive control tapped to reach it", () => {
+    const names = namesFromLinks([
+      into("game", "Tap Join"),
+      into("game", "Tap Start playing"),
+      into("game", "Swipe down"),
+    ]);
+    expect(names.get("game")).toBe("After tapping Start playing");
+  });
+
+  it("picks the first alphabetically of two as descriptive, whatever order the links come in", () => {
+    const links = [into("game", "Tap Play now"), into("game", "Tap Deal cards")];
+    expect(namesFromLinks(links).get("game")).toBe("After tapping Deal cards");
+    expect(namesFromLinks([...links].reverse()).get("game")).toBe("After tapping Deal cards");
+  });
+
+  it("ignores links back, and names nothing that no tap reaches", () => {
+    expect(namesFromLinks([into("game", "Tap Back to the game", "back")]).has("game")).toBe(false);
+    expect(namesFromLinks([]).size).toBe(0);
+  });
+});
+
 describe("screenName", () => {
   it("is the navigation bar's title, else a title-sized heading", () => {
     expect(screenName(recorded("settings"))).toBe("Settings");
@@ -95,12 +126,13 @@ describe("screenName", () => {
     expect(screenName(recorded("join-autofill"))).toBe("Join a table");
   });
 
-  it("falls back to the most prominent words, then the first control, never a number", () => {
-    expect(screenName(recorded("game-dealing"))).toBe("Dealing");
-    expect(screenName(app(element("text", "42", { frame: [0, 0, 50, 60] }), element("button", "Skip")))).toBe(
-      "Skip",
-    );
-    expect(screenName(app())).toBe("Untitled screen");
+  it("falls back to the most prominent body text, never a number, a control or a status pill", () => {
+    expect(screenName(app(element("text", "Your cards", { frame: [0, 100, 200, 22] })))).toBe("Your cards");
+    expect(screenName(recorded("game-dealing"))).toBeUndefined();
+    expect(
+      screenName(app(element("text", "42", { frame: [0, 0, 50, 60] }), element("button", "Skip"))),
+    ).toBeUndefined();
+    expect(screenName(app())).toBeUndefined();
   });
 
   it("never takes a title from a list item", () => {

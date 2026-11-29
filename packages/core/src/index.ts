@@ -1,8 +1,9 @@
-export { parseMap, serializeMap } from "./map-file.js";
+export { MAP_FILE, MAP_FOLDER, parseMap, serializeMap } from "./map-file.js";
 export {
   type ConstellationMap,
   type ElementState,
   elementStateSchema,
+  FIRST_CURRENT_IDS_VERSION,
   type Link,
   type LinkKind,
   linkKindSchema,

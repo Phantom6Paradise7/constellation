@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  // The tests reuse core's map helpers, so type checking reaches into that package.
+  "compilerOptions": {
+    "noEmit": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "rootDir": "../..",
+    "jsx": "react-jsx",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["vite/client", "@testing-library/jest-dom/vitest"],
+    "customConditions": ["source"]
+  },
+  "include": ["src", "tests", "vite.config.ts", "vitest.config.ts"]
+}

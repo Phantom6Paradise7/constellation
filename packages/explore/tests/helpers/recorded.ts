@@ -46,6 +46,7 @@ export function recordedApp(start: RecordedScreen): ExploredApp & { show(name: R
     show: (name) => {
       showing = name;
     },
+    launchScreenshot: undefined,
     describeScreen: async () => recordedRaw(showing),
     screenshot: async (file) => writeFile(file, await pictureOf(showing)),
     tap: async () => undefined,

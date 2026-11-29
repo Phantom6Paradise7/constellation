@@ -279,8 +279,18 @@ describe("Exploration on a real app's screens", () => {
       app.show(name);
       return exploration.look();
     };
-    return { exploration, seen };
+    return { app, exploration, seen };
   }
+
+  it("names the game screen, which shows only a status pill, after the button that starts the game", async () => {
+    const { app, exploration, seen } = await watching("table-open");
+    await seen("table-open");
+    app.show("game-dealing");
+    const game = await exploration.tap({ element: "Start playing" });
+    expect(exploration.map().screens.find((each) => each.id === game.screen.id)?.name).toBe(
+      "After tapping Start playing",
+    );
+  });
 
   it("keeps one Tables screen with a state with groups, an empty state, and its menu as an overlay", async () => {
     const { exploration, seen } = await watching("tables-one-group");

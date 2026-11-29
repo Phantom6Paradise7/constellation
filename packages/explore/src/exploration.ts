@@ -1,5 +1,6 @@
 import {
   type ConstellationMap,
+  FIRST_CURRENT_IDS_VERSION,
   type Link,
   type LinkKind,
   MAP_VERSION,
@@ -16,9 +17,10 @@ import {
   type ScreenElement,
 } from "@codual/constellation-runner";
 import { asksToSignIn, backButton, screenSize, sheetGrabber } from "./elements.js";
-import { ignoringNumbers, screenFingerprint, screenName } from "./fingerprint.js";
+import { ignoringNumbers, namesFromLinks, screenFingerprint, screenName, UNTITLED } from "./fingerprint.js";
 import { type Frontier, nearestFrontier, nothingUntried } from "./frontier.js";
 import { captureImage } from "./images.js";
+import { LAUNCH_SCREEN, LAUNCH_TRIGGER } from "./launch-names.js";
 import { isOverlay, overlayKey } from "./overlay.js";
 import { type SettleTiming, settledScreen } from "./settled-screen.js";
 import {
@@ -44,7 +46,10 @@ import {
 } from "./tappables.js";
 
 /** The parts of the running app that exploring uses. */
-export type ExploredApp = Pick<RunningApp, "describeScreen" | "screenshot" | "tap" | "swipe" | "typeText">;
+export type ExploredApp = Pick<
+  RunningApp,
+  "launchScreenshot" | "describeScreen" | "screenshot" | "tap" | "swipe" | "typeText"
+>;
 
 export type TapTarget = { element: string } | Point;
 
@@ -116,7 +121,8 @@ export class Exploration {
       this.announceStop = resolve;
     });
     // A version 1 map's screen ids came from an older fingerprint, so none would match; start afresh.
-    const previous = options.previous?.version === MAP_VERSION ? options.previous : undefined;
+    const previous =
+      (options.previous?.version ?? 0) >= FIRST_CURRENT_IDS_VERSION ? options.previous : undefined;
     this.screens = new Map(previous?.screens.map((screen) => [screen.id, screen]));
     this.links = new Map(previous?.links.map((link) => [linkKey(link.from, link.to, link.trigger), link]));
   }
@@ -179,12 +185,42 @@ export class Exploration {
     };
   }
 
+  /**
+   * Records the app's launch screen, shown before the screen in view now, with the link the app follows from it by
+   * itself. It replaces a launch screen an earlier run recorded. Called before any step.
+   */
+  recordLaunch(image: string): void {
+    const first = this.current?.screen;
+    if (first === undefined) throw new Error("The launch screen is recorded after the first look.");
+    this.forgetLaunch();
+    const state: ScreenState = { kind: "default", key: "", image, seenAt: this.now() };
+    this.screens.set(LAUNCH_SCREEN.id, { ...LAUNCH_SCREEN, states: [state], tappables: [] });
+    const link: Link = {
+      from: LAUNCH_SCREEN.id,
+      to: first.id,
+      trigger: LAUNCH_TRIGGER,
+      kind: "auto",
+      confirmed: true,
+    };
+    this.links.set(linkKey(link.from, link.to, link.trigger), link);
+  }
+
+  /** Drops a launch screen an earlier run recorded, and its link, once a run sees the app open without one. */
+  forgetLaunch(): void {
+    this.screens.delete(LAUNCH_SCREEN.id);
+    for (const [key, link] of this.links) if (link.from === LAUNCH_SCREEN.id) this.links.delete(key);
+  }
+
   map(): ConstellationMap {
+    const links = [...this.links.values()];
+    const linkNames = namesFromLinks(links);
     return {
       version: MAP_VERSION,
       app: { name: this.options.appName, platform: "ios" },
-      screens: [...this.screens.values()],
-      links: [...this.links.values()],
+      screens: [...this.screens.values()].map((screen) =>
+        screen.name === UNTITLED ? { ...screen, name: linkNames.get(screen.id) ?? UNTITLED } : screen,
+      ),
+      links,
     };
   }
 
@@ -215,7 +251,9 @@ export class Exploration {
   private async observe(): Promise<Sighting> {
     const elements = await settledScreen(() => this.options.app.describeScreen(), this.options.settle);
     const { id, view, state } = this.place(elements);
-    const screen = this.screens.get(id) ?? { id, name: screenName(elements), states: [], tappables: [] };
+    const known = this.screens.get(id) ?? { id, name: UNTITLED, states: [], tappables: [] };
+    // Named afresh from what it shows each time, so a better rule renames screens an earlier run named.
+    const screen = view === "overlay" ? known : { ...known, name: screenName(elements) ?? UNTITLED };
     const added = needsState(screen.states, state)
       ? withState(screen.states, {
           ...state,

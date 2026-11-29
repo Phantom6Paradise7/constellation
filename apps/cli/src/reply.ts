@@ -7,6 +7,8 @@ Usage:
                         [--out <folder>]
       Let your coding agent explore the app, then write the map and its screenshots to .constellation
       (or --out). A map already there is carried on from.
+  constellation map [folder]
+      Show the map in .constellation in your browser, from a local server, and keep it current.
   constellation [options]
 
 Options:

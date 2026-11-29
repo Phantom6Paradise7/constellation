@@ -18,10 +18,18 @@ export async function storeImage(png: Uint8Array, mapFolder: string): Promise<st
 
 /** Screenshots the app and stores the picture in the map's folder; returns its path in the map. */
 export async function captureImage(app: Pick<RunningApp, "screenshot">, mapFolder: string): Promise<string> {
+  return storeImage(await takeScreenshot(app, mapFolder), mapFolder);
+}
+
+/** A PNG of the screen, passed through a file in the map's folder that is removed again. */
+export async function takeScreenshot(
+  app: Pick<RunningApp, "screenshot">,
+  mapFolder: string,
+): Promise<Buffer> {
   const file = path.join(mapFolder, `capture-${process.pid}.png`);
   try {
     await app.screenshot(file);
-    return await storeImage(await readFile(file), mapFolder);
+    return await readFile(file);
   } finally {
     await rm(file, { force: true });
   }

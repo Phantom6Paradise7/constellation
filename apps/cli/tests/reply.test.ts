@@ -12,7 +12,7 @@ describe("reply", () => {
     expect(reply(args, VERSION)).toEqual({ ok: true, text: VERSION });
   });
 
-  it.each([[["map"]], [["--port"]], [["--help", "--version"]]])("refuses %j", (args) => {
+  it.each([[["chart"]], [["--port"]], [["--help", "--version"]]])("refuses %j", (args) => {
     expect(reply(args, VERSION)).toEqual({
       ok: false,
       error: `Unknown arguments: ${args.join(" ")}. Run constellation --help to see the options.`,

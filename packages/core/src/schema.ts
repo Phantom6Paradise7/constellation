@@ -6,7 +6,8 @@ const IMAGE_PATH = /^images\/[0-9a-f]{64}\.webp$/;
 export const platformSchema = z.enum(["ios", "android", "react-native"]);
 /** `overlay` is a menu, context menu, action sheet or popover open over the screen. */
 export const stateKindSchema = z.enum(["default", "loading", "empty", "error", "overlay", "other"]);
-export const linkKindSchema = z.enum(["push", "sheet", "tab", "back", "deeplink", "other"]);
+/** `auto` is a link the app follows by itself, such as from its launch screen to the first screen. */
+export const linkKindSchema = z.enum(["push", "sheet", "tab", "back", "deeplink", "auto", "other"]);
 /** Whether exploring has tapped an element yet, or leaves it alone because tapping it could do harm. */
 export const elementStateSchema = z.enum(["untried", "tried", "skipped-risky"]);
 
@@ -69,13 +70,15 @@ export const linkSchema = z.strictObject({
 });
 
 /**
- * Version 2 added state keys, overlays and how each element is tried. A version 1 map still reads, but its screen ids
- * came from an older fingerprint.
+ * Version 2 added state keys, overlays and how each element is tried; version 3 the `auto` link kind. Older maps still
+ * read, but a version 1 map's screen ids came from an older fingerprint.
  */
-export const MAP_VERSION = 2;
+export const MAP_VERSION = 3;
+/** The first version whose screen ids today's fingerprint still gives. */
+export const FIRST_CURRENT_IDS_VERSION = 2;
 
 const mapShape = z.strictObject({
-  version: z.literal([1, MAP_VERSION]),
+  version: z.literal([1, FIRST_CURRENT_IDS_VERSION, MAP_VERSION]),
   app: z.strictObject({ name: z.string().min(1), platform: platformSchema }),
   screens: z.array(screenSchema),
   links: z.array(linkSchema),

@@ -7,6 +7,11 @@ import {
   type Tappable,
 } from "./schema.js";
 
+/** The folder in an app's project that holds its map and the map's images. */
+export const MAP_FOLDER = ".constellation";
+/** The map file's name inside that folder. */
+export const MAP_FILE = "constellation.map.json";
+
 const INDENT = 2;
 
 /** Reads a map file's text; throws if it isn't JSON or isn't a valid map. */

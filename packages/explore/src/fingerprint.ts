@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { allElements, elementName, type ScreenElement } from "@codual/constellation-runner";
+import type { Link } from "@codual/constellation-core";
+import { allElements, type ScreenElement } from "@codual/constellation-runner";
 import { backButton, barContents, HAS_DIGIT, isReadableText, outsideLists } from "./elements.js";
 
 const FINGERPRINT_LENGTH = 12;
@@ -8,7 +9,10 @@ const DIGITS = /\d+/g;
 const MAX_NAME_WORDS = 4;
 /** A title-sized line of text, in points: a heading the screen shows in place of a navigation bar. */
 const HEADING_MIN_HEIGHT = 28;
-const UNTITLED = "Untitled screen";
+export const UNTITLED = "Untitled screen";
+/** Text shorter than body text, in points: a caption, badge or status pill, which names a state, not the screen. */
+const BODY_MIN_HEIGHT = 17;
+const TAP = "Tap ";
 /** Roles of the controls that make up a screen; other roles (text, images, containers) are content. */
 const CONTROL_ROLES: ReadonlySet<string> = new Set([
   "button",
@@ -68,17 +72,43 @@ export function screenTitle(elements: readonly ScreenElement[]): string | undefi
   )?.label;
 }
 
-/** A short name for people: the screen's title, else its most prominent text, else its first control. */
-export function screenName(elements: readonly ScreenElement[]): string {
+/**
+ * A short name for people: the screen's title, else its most prominent body text. Undefined when it has neither;
+ * captions and badges don't count, and nor do controls, which name what they do rather than the screen.
+ */
+export function screenName(elements: readonly ScreenElement[]): string | undefined {
   const title = screenTitle(elements);
   if (title !== undefined) return title;
-  const texts = readingOrder(allElements(elements).filter(isReadableText));
+  const texts = readingOrder(
+    allElements(elements).filter((element) => isReadableText(element) && element.frame[3] >= BODY_MIN_HEIGHT),
+  );
   const tallest = Math.max(...texts.map((element) => element.frame[3]));
-  const prominent = texts.find((element) => element.frame[3] === tallest)?.label;
-  if (prominent !== undefined) return prominent;
-  const control = ownControls(elements)[0];
-  return control === undefined ? UNTITLED : elementName(control);
+  return texts.find((element) => element.frame[3] === tallest)?.label;
 }
+
+/**
+ * Names for screens that show none, by id, from what leads to each: "After tapping Start playing", after the most
+ * descriptive control tapped to get there (the one with the most words, then the first alphabetically). A screen
+ * nothing is tapped to reach has none.
+ */
+export function namesFromLinks(links: readonly Link[]): Map<string, string> {
+  const best = new Map<string, { label: string; words: number }>();
+  for (const link of links) {
+    if (link.kind === "back" || !link.trigger.startsWith(TAP)) continue;
+    const label = link.trigger.slice(TAP.length);
+    const words = label.split(" ").length;
+    const current = best.get(link.to);
+    if (current === undefined || isBetterLabel({ label, words }, current))
+      best.set(link.to, { label, words });
+  }
+  return new Map([...best].map(([id, { label }]) => [id, `After tapping ${label}`]));
+}
+
+const isBetterLabel = (
+  candidate: { label: string; words: number },
+  current: { label: string; words: number },
+) =>
+  candidate.words > current.words || (candidate.words === current.words && candidate.label < current.label);
 
 /** Text with every number read as the same, so a count changing doesn't make it different. */
 export const ignoringNumbers = (text: string) => text.replace(DIGITS, "#");

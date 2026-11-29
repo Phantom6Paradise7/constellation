@@ -1,5 +1,6 @@
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { MAP_FOLDER } from "@codual/constellation-core";
 import {
   AGENT_NAMES,
   AGENTS,
@@ -10,7 +11,6 @@ import {
 import { openApp, SIMULATOR_NAME } from "@codual/constellation-runner";
 import { z } from "zod";
 
-const MAP_FOLDER = ".constellation";
 const optionsSchema = z.object({
   minutes: z.coerce.number().positive().max(240),
   focus: z.enum(FOCUSES),

@@ -9,6 +9,8 @@ links between them and the code behind each link, into one map file.
 - `packages/core`: the map format. Zod schemas are the source of truth; types come from `z.infer`.
 - `packages/runner`: builds the app and runs it on the simulator: read the screen, tap, swipe, type.
 - `packages/explore`: the agent's tools over MCP, the coding agents that use them, and the map they record.
+- `packages/server`: the local server behind the map page: the page, the map, its images and live updates.
+- `apps/web`: the map page in the browser.
 - `apps/cli`: the `constellation` command.
 
 ## Rules

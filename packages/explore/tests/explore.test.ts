@@ -1,11 +1,11 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { parseMap } from "@codual/constellation-core";
+import { MAP_FILE, parseMap } from "@codual/constellation-core";
 import { describe, expect, it } from "vitest";
-import { type ExploreOptions, explore, MAP_FILE } from "../src/explore.js";
+import { type ExploreOptions, explore } from "../src/explore.js";
 import { formatSummary } from "../src/summary.js";
 import { TOOL_NAMES } from "../src/tools.js";
-import { AT_TEN, fakeApp, NO_WAIT, TABLES, tempFolder } from "./helpers/fake-app.js";
+import { AT_TEN, fakeApp, NO_WAIT, splashPicture, TABLES, tempFolder } from "./helpers/fake-app.js";
 import { readTranscript, type ScriptedCall, scriptedAgent, transcriptIn } from "./helpers/scripted-agent.js";
 
 const JOIN_AND_BACK: ScriptedCall[] = [
@@ -68,6 +68,13 @@ describe("explore with a scripted agent over the MCP server", () => {
     expect(await readFile(path.join(second.mapFolder, MAP_FILE), "utf8")).toBe(text);
     const images = parseMap(text).screens.map((screen) => screen.states[0]?.image.replace("images/", ""));
     expect((await readdir(path.join(first.mapFolder, "images"))).sort()).toEqual(images.sort());
+  });
+
+  it("records the launch screen the app showed before its first screen", async () => {
+    const { result } = await scriptedRun([{ tool: "done", args: { reason: "Nothing to do." } }], {
+      app: fakeApp(TABLES, "home", await splashPicture()),
+    });
+    expect(result.map.links.map((link) => `${link.trigger} (${link.kind})`)).toEqual(["App opens (auto)"]);
   });
 
   it("carries on from the map a run left in the folder", async () => {

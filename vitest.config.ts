@@ -4,6 +4,12 @@ export default defineConfig({
   // Workspace packages resolve to their sources, so tests run without building them first.
   ssr: { resolve: { conditions: ["source"] } },
   test: {
-    include: ["packages/*/tests/**/*.test.ts", "apps/*/tests/**/*.test.ts"],
+    projects: [
+      {
+        extends: true,
+        test: { name: "node", include: ["packages/*/tests/**/*.test.ts", "apps/cli/tests/**/*.test.ts"] },
+      },
+      "apps/web",
+    ],
   },
 });

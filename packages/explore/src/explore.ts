@@ -1,17 +1,17 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { type ConstellationMap, parseMap, serializeMap } from "@codual/constellation-core";
+import { type ConstellationMap, MAP_FILE, parseMap, serializeMap } from "@codual/constellation-core";
 import { type AgentExit, startAgent } from "./agent-process.js";
 import type { AgentAdapter, Spend } from "./agents.js";
 import { Exploration, type ExploredApp } from "./exploration.js";
 import { explorationInstruction, type Focus } from "./instruction.js";
+import { recordLaunchScreen } from "./launch.js";
 import { serveTools } from "./server.js";
 import type { SettleTiming } from "./settled-screen.js";
 import type { Budget, StopReason } from "./stops.js";
 
-export const MAP_FILE = "constellation.map.json";
 export const DEFAULT_BUDGET: Budget = { maxActions: 200, maxActionsWithoutNewScreen: 25 };
 /**
  * How long an agent told to stop gets to finish its turn before it is stopped; long enough for a turn with a large
@@ -63,6 +63,7 @@ export async function explore(options: ExploreOptions): Promise<ExploreResult> {
   options.signal?.addEventListener("abort", interrupt);
   try {
     const first = await exploration.look();
+    await recordLaunchScreen(exploration, options.app, options.mapFolder);
     const run = first.stop === undefined ? await runAgent(exploration, { ...options, budget }) : undefined;
     return await finishRun(exploration, options, { startedAt, mapFile, run });
   } finally {
@@ -82,7 +83,10 @@ async function finishRun(
 ): Promise<ExploreResult> {
   const stop = await exploration.stopped;
   const map = exploration.map();
-  await writeFile(mapFile, serializeMap(map));
+  // Written beside it, then renamed over it, so a page reading the map never sees half a file.
+  const written = `${mapFile}.${process.pid}.tmp`;
+  await writeFile(written, serializeMap(map));
+  await rename(written, mapFile);
   return {
     stop,
     map,

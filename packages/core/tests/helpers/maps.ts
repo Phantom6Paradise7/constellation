@@ -20,7 +20,7 @@ export const link = (from: string, to: string, overrides: Partial<Link> = {}): L
 });
 
 export const map = (screens: Screen[], links: Link[] = []): ConstellationMap => ({
-  version: 2,
+  version: 3,
   app: { name: "Notes", platform: "ios" },
   screens,
   links,

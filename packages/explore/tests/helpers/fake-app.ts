@@ -33,8 +33,15 @@ export interface FakeApp extends ExploredApp {
   showing(): string;
 }
 
-/** An app that shows `screens`, starting at `start`; Back and a swipe go to the screen before. */
-export function fakeApp(screens: Readonly<Record<string, FakeScreen>>, start: string): FakeApp {
+/**
+ * An app that shows `screens`, starting at `start`; Back and a swipe go to the screen before. `launch` is the picture
+ * taken as it launched.
+ */
+export function fakeApp(
+  screens: Readonly<Record<string, FakeScreen>>,
+  start: string,
+  launch?: Uint8Array,
+): FakeApp {
   const history = [start];
   const calls: string[] = [];
   const showing = () => history.at(-1) ?? start;
@@ -46,6 +53,7 @@ export function fakeApp(screens: Readonly<Record<string, FakeScreen>>, start: st
   return {
     calls,
     showing,
+    launchScreenshot: launch,
     describeScreen: async () => elementsOf(screen()),
     screenshot: async (file) => {
       calls.push("screenshot");
@@ -90,13 +98,37 @@ function elementsOf({ title, controls, backButton }: FakeScreen): ScreenElement[
   return [{ role: "application", label: "Fake", frame: [0, 0, WIDTH, HEIGHT], children: [...bar, ...rows] }];
 }
 
-/** A tiny PNG whose colour is set by the screen's name, so each screen's picture differs and repeats exactly. */
+/**
+ * A tiny PNG whose colour is set by the screen's name, so each screen's picture differs and repeats exactly, with a
+ * white bar across the top like a status bar, so it isn't blank.
+ */
 export async function pictureOf(name: string): Promise<Buffer> {
   const [red = 0, green = 0, blue = 0] = createHash("sha256").update(name).digest();
+  const bar = await sharp({ create: { width: 8, height: 3, channels: 3, background: "#ffffff" } })
+    .png()
+    .toBuffer();
   return sharp({ create: { width: 8, height: 16, channels: 3, background: { r: red, g: green, b: blue } } })
+    .composite([{ input: bar, left: 0, top: 0 }])
     .png()
     .toBuffer();
 }
+
+/** A launch screen's picture: a mark in the middle of a plain background. */
+export async function splashPicture(): Promise<Buffer> {
+  const mark = await sharp({ create: { width: 4, height: 6, channels: 3, background: "#ffffff" } })
+    .png()
+    .toBuffer();
+  return sharp({ create: { width: 8, height: 16, channels: 3, background: "#202020" } })
+    .composite([{ input: mark, left: 2, top: 5 }])
+    .png()
+    .toBuffer();
+}
+
+/** A picture of one flat colour, as taken before the app has drawn anything. */
+export const blankPicture = () =>
+  sharp({ create: { width: 8, height: 16, channels: 3, background: "#000000" } })
+    .png()
+    .toBuffer();
 
 const folders: string[] = [];
 afterEach(async () => {
