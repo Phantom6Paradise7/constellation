@@ -7,6 +7,7 @@ export {
   type LinkKind,
   linkKindSchema,
   linkSchema,
+  MAP_VERSION,
   mapSchema,
   type Platform,
   platformSchema,

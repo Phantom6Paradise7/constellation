@@ -1,9 +1,12 @@
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { type Budget, Exploration } from "../src/exploration.js";
+import { Exploration, type ExploredApp } from "../src/exploration.js";
+import type { Budget } from "../src/stops.js";
+import { untried } from "../src/tappables.js";
 import { element } from "./helpers/elements.js";
 import { AT_TEN, type FakeScreen, fakeApp, NO_WAIT, TABLES, tempFolder } from "./helpers/fake-app.js";
+import { type RecordedScreen, recordedApp } from "./helpers/recorded.js";
 
 const ROOMY: Budget = { maxActions: 50, maxActionsWithoutNewScreen: 10 };
 
@@ -30,7 +33,7 @@ describe("Exploration", () => {
     const { exploration } = await exploring();
     const home = await exploration.look();
     const join = await exploration.tap({ element: "Join a table" });
-    expect(join.isNew).toBe(true);
+    expect(join.view).toBe("new");
     expect(exploration.map().links).toEqual([
       {
         from: home.screen.id,
@@ -54,7 +57,7 @@ describe("Exploration", () => {
     await exploration.tap({ element: "Join a table" });
     const back = await exploration.back();
     expect(back.screen.id).toBe(home.screen.id);
-    expect(back.isNew).toBe(false);
+    expect(back.view).toBe("seen before");
     expect(app.calls.filter((call) => call === "screenshot")).toHaveLength(2);
     expect(await readdir(path.join(mapFolder, "images"))).toHaveLength(2);
   });
@@ -173,7 +176,9 @@ describe("Exploration", () => {
       settle: NO_WAIT,
     });
     const after = await exploration.tap({ x: 60, y: 125 });
-    expect(after.screen.tappables).toEqual([{ key: "button:Settings", name: "Settings", state: "tried" }]);
+    expect(after.screen.tappables).toEqual([
+      { key: "button:Settings", name: "Settings", state: "tried", action: "tap" },
+    ]);
   });
 
   it("counts a text field tried once something is typed in it, so focusing it doesn't end exploring", async () => {
@@ -251,10 +256,144 @@ describe("Exploration", () => {
       settle: NO_WAIT,
     });
     const resumed = await again.look();
-    expect(resumed.isNew).toBe(false);
+    expect(resumed.view).toBe("seen before");
     expect(resumed.screen.tappables.find((each) => each.name === "Join a table")?.state).toBe("tried");
     expect(again.map().links).toEqual(first.exploration.map().links);
     expect(resumed.screen.id).toBe(home.screen.id);
     expect(app.calls).toEqual([]);
+  });
+});
+
+describe("Exploration on a real app's screens", () => {
+  async function watching(start: RecordedScreen) {
+    const app = recordedApp(start);
+    const exploration = new Exploration({
+      app,
+      appName: "Cards",
+      mapFolder: await tempFolder(),
+      budget: ROOMY,
+      now: AT_TEN,
+      settle: NO_WAIT,
+    });
+    const seen = async (name: RecordedScreen) => {
+      app.show(name);
+      return exploration.look();
+    };
+    return { exploration, seen };
+  }
+
+  it("keeps one Tables screen with a state with groups, an empty state, and its menu as an overlay", async () => {
+    const { exploration, seen } = await watching("tables-one-group");
+    const groups = await seen("tables-one-group");
+    expect((await seen("tables-empty")).screen.id).toBe(groups.screen.id);
+    const menu = await seen("menu");
+    expect(menu).toMatchObject({ view: "overlay", screen: { id: groups.screen.id } });
+    expect(menu.tappables.map((each) => each.name)).toEqual(["Copy code", "Leave table"]);
+    expect(menu.screen.tappables.map((each) => each.name)).not.toContain("Copy code");
+    const [tables, ...others] = exploration.map().screens;
+    expect(others).toEqual([]);
+    expect(tables?.name).toBe("Tables");
+    expect(tables?.states.map(({ kind, key }) => [kind, key])).toEqual([
+      ["default", "list items"],
+      ["empty", ""],
+      ["overlay", "menu: Copy code, Leave table"],
+    ]);
+  });
+
+  it("marks a menu's item tried on the menu, not on the screen beneath", async () => {
+    const { exploration, seen } = await watching("tables-one-group");
+    await seen("tables-one-group");
+    await seen("menu");
+    const after = await exploration.tap({ element: "Copy code" });
+    const overlay = after.screen.states.find((state) => state.kind === "overlay");
+    expect(overlay?.tappables?.find((each) => each.name === "Copy code")?.state).toBe("tried");
+    expect(exploration.untriedLeft.elements).toBe(untried(after.screen.tappables).length);
+  });
+
+  it("isn't done while a menu's actions are untried, even with every control on the screen tried", async () => {
+    const { exploration: first, seen } = await watching("tables-one-group");
+    await seen("tables-one-group");
+    await seen("menu");
+    const allButSettings = first.map().screens.map((screen) => ({
+      ...screen,
+      tappables: screen.tappables.map((each) =>
+        each.key === "button:home-settings" ? each : { ...each, state: "tried" as const },
+      ),
+    }));
+    const again = new Exploration({
+      app: recordedApp("tables-one-group"),
+      appName: "Cards",
+      mapFolder: await tempFolder(),
+      budget: ROOMY,
+      previous: { ...first.map(), screens: allButSettings },
+      settle: NO_WAIT,
+    });
+    const after = await again.tap({ element: "home-settings" });
+    expect(untried(after.screen.tappables)).toEqual([]);
+    expect(after.stop).toBeUndefined();
+    expect(again.untriedLeft).toEqual({ elements: 1, screens: 1 });
+  });
+
+  it("starts afresh from a version 1 map, whose screen ids can't match any more", async () => {
+    const { exploration: first } = await watching("tables-one-group");
+    await first.look();
+    const old = { ...first.map(), version: 1 as const };
+    const again = new Exploration({
+      app: recordedApp("join"),
+      appName: "Cards",
+      mapFolder: await tempFolder(),
+      budget: ROOMY,
+      previous: old,
+      settle: NO_WAIT,
+    });
+    await again.look();
+    expect(again.map().screens.map((screen) => screen.name)).toEqual(["Join a table"]);
+  });
+
+  it("takes the screen as settled only once its content holds still, not just its skeleton", async () => {
+    const app = recordedApp("tables-empty");
+    let reads = 0;
+    const loading: ExploredApp = {
+      ...app,
+      describeScreen: async () => {
+        reads += 1;
+        app.show(reads === 2 ? "tables-one-group" : "tables-empty");
+        return app.describeScreen();
+      },
+    };
+    const exploration = new Exploration({
+      app: loading,
+      appName: "Cards",
+      mapFolder: await tempFolder(),
+      budget: ROOMY,
+      settle: { intervalMs: 0, limitMs: 1_000 },
+    });
+    expect((await exploration.look()).screen.states.map((state) => state.key)).toEqual([""]);
+    expect(reads).toBe(4);
+  });
+
+  it("keeps one game screen with a state for each status", async () => {
+    const { exploration, seen } = await watching("game-dealing");
+    await seen("game-dealing");
+    await seen("game-draw");
+    await seen("game-dealing");
+    const [game, ...others] = exploration.map().screens;
+    expect(others).toEqual([]);
+    expect(game?.states.map((each) => each.kind)).toEqual(["default", "other"]);
+  });
+
+  it("keeps one Join sheet when an AutoFill tooltip shows over it", async () => {
+    const { exploration, seen } = await watching("join");
+    await seen("join");
+    await seen("join-autofill");
+    expect(exploration.map().screens.map((screen) => [screen.name, screen.states.length])).toEqual([
+      ["Join a table", 1],
+    ]);
+  });
+
+  it("makes a menu seen first its own screen, since nothing is under it", async () => {
+    const { exploration, seen } = await watching("menu");
+    expect((await seen("menu")).view).toBe("new");
+    expect(exploration.map().screens).toHaveLength(1);
   });
 });

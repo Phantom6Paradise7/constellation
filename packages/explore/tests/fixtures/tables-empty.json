@@ -1,0 +1,103 @@
+[
+  {
+    "role": "application",
+    "label": "cards",
+    "frame": [0, 0, 393, 852],
+    "children": [
+      {
+        "role": "scrollView",
+        "frame": [0, 0, 393, 852],
+        "children": [
+          { "role": "image", "label": "AppIcon", "frame": [19, 68, 37, 37], "children": [] },
+          {
+            "role": "button",
+            "label": "Settings",
+            "id": "home-settings",
+            "value": "3 players, 13 cards, Classic",
+            "frame": [328, 67, 43, 39],
+            "children": []
+          },
+          { "role": "text", "label": "Tables", "frame": [22, 128, 99, 41], "children": [] },
+          {
+            "role": "text",
+            "label": "Start a table and share the code, or join one with a friend's.",
+            "frame": [22, 176, 317, 34],
+            "children": []
+          },
+          {
+            "role": "button",
+            "label": "Create a table, You get a code to pass around.",
+            "id": "action-create-a-table",
+            "frame": [22, 231, 349, 71],
+            "children": [
+              {
+                "role": "image",
+                "label": "Add",
+                "id": "plus.circle.fill",
+                "frame": [40, 254, 26, 26],
+                "children": []
+              },
+              { "role": "text", "label": "Create a table", "frame": [83, 247, 111, 20], "children": [] },
+              {
+                "role": "text",
+                "label": "You get a code to pass around.",
+                "frame": [83, 271, 188, 16],
+                "children": []
+              },
+              {
+                "role": "image",
+                "label": "Forward",
+                "id": "chevron.right",
+                "frame": [347, 261, 7, 12],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "button",
+            "label": "Join a table, Already have a code? Type it in.",
+            "id": "action-join-a-table",
+            "frame": [22, 314, 349, 71],
+            "children": [
+              {
+                "role": "image",
+                "label": "Arrow Right Circle",
+                "id": "arrow.right.circle.fill",
+                "frame": [40, 337, 26, 26],
+                "children": []
+              },
+              { "role": "text", "label": "Join a table", "frame": [83, 330, 91, 20], "children": [] },
+              {
+                "role": "text",
+                "label": "Already have a code? Type it in.",
+                "frame": [83, 354, 192, 16],
+                "children": []
+              },
+              {
+                "role": "image",
+                "label": "Forward",
+                "id": "chevron.right",
+                "frame": [347, 344, 7, 12],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "other",
+            "label": "Vertical scroll bar, 1 page",
+            "value": "0%",
+            "frame": [360, 49, 30, 754],
+            "children": []
+          },
+          {
+            "role": "other",
+            "label": "Vertical scroll bar, 1 page",
+            "value": "0%",
+            "frame": [360, 49, 30, 754],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+]

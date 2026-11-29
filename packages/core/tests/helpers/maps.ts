@@ -5,7 +5,7 @@ export const image = (digit: string) => `images/${digit.repeat(64)}.webp`;
 export const screen = (id: string, overrides: Partial<Screen> = {}): Screen => ({
   id,
   name: id,
-  states: [{ kind: "default", image: image("a"), seenAt: "2026-11-28T10:00:00.000Z" }],
+  states: [{ kind: "default", key: "", image: image("a"), seenAt: "2026-11-28T10:00:00.000Z" }],
   tappables: [],
   ...overrides,
 });
@@ -20,7 +20,7 @@ export const link = (from: string, to: string, overrides: Partial<Link> = {}): L
 });
 
 export const map = (screens: Screen[], links: Link[] = []): ConstellationMap => ({
-  version: 1,
+  version: 2,
   app: { name: "Notes", platform: "ios" },
   screens,
   links,
@@ -33,8 +33,8 @@ export const homeAndSettings = (): ConstellationMap =>
       screen("home", {
         source: { file: "src/Home.tsx", line: 12 },
         states: [
-          { kind: "default", image: image("a"), seenAt: "2026-11-28T10:00:00.000Z" },
-          { kind: "loading", image: image("b"), seenAt: "2026-11-28T10:00:01.000Z" },
+          { kind: "default", key: "", image: image("a"), seenAt: "2026-11-28T10:00:00.000Z" },
+          { kind: "loading", key: "spinner", image: image("b"), seenAt: "2026-11-28T10:00:01.000Z" },
         ],
       }),
       screen("settings"),

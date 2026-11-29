@@ -5,20 +5,19 @@ import { setTimeout as delay } from "node:timers/promises";
 import { type ConstellationMap, parseMap, serializeMap } from "@codual/constellation-core";
 import { type AgentExit, startAgent } from "./agent-process.js";
 import type { AgentAdapter, Spend } from "./agents.js";
-import {
-  type Budget,
-  Exploration,
-  type ExploredApp,
-  type SettleTiming,
-  type StopReason,
-} from "./exploration.js";
+import { Exploration, type ExploredApp } from "./exploration.js";
 import { explorationInstruction, type Focus } from "./instruction.js";
 import { serveTools } from "./server.js";
+import type { SettleTiming } from "./settled-screen.js";
+import type { Budget, StopReason } from "./stops.js";
 
 export const MAP_FILE = "constellation.map.json";
 export const DEFAULT_BUDGET: Budget = { maxActions: 200, maxActionsWithoutNewScreen: 25 };
-/** How long an agent told to stop gets to finish its turn before it is stopped. */
-const WIND_DOWN_MS = 10_000;
+/**
+ * How long an agent told to stop gets to finish its turn before it is stopped; long enough for a turn with a large
+ * context, since only an agent that ends by itself reports what it cost.
+ */
+const WIND_DOWN_MS = 60_000;
 const ERROR_LINES = 5;
 
 export interface ExploreOptions {

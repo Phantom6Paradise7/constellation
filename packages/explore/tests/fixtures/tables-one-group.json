@@ -1,0 +1,138 @@
+[
+  {
+    "role": "application",
+    "label": "cards",
+    "frame": [0, 0, 393, 852],
+    "children": [
+      {
+        "role": "scrollView",
+        "frame": [0, 0, 393, 852],
+        "children": [
+          { "role": "image", "label": "AppIcon", "frame": [19, 68, 37, 37], "children": [] },
+          {
+            "role": "button",
+            "label": "Settings",
+            "id": "home-settings",
+            "value": "3 players, 13 cards, Classic",
+            "frame": [328, 67, 43, 39],
+            "children": []
+          },
+          { "role": "text", "label": "Tables", "frame": [22, 128, 99, 41], "children": [] },
+          {
+            "role": "text",
+            "label": "Pick up where you left off, or start another.",
+            "frame": [22, 176, 275, 17],
+            "children": []
+          },
+          {
+            "role": "button",
+            "label": "Create a table, You get a code to pass around.",
+            "id": "action-create-a-table",
+            "frame": [22, 215, 349, 71],
+            "children": [
+              {
+                "role": "image",
+                "label": "Add",
+                "id": "plus.circle.fill",
+                "frame": [40, 237, 26, 26],
+                "children": []
+              },
+              { "role": "text", "label": "Create a table", "frame": [83, 231, 111, 20], "children": [] },
+              {
+                "role": "text",
+                "label": "You get a code to pass around.",
+                "frame": [83, 254, 188, 16],
+                "children": []
+              },
+              {
+                "role": "image",
+                "label": "Forward",
+                "id": "chevron.right",
+                "frame": [347, 244, 7, 12],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "button",
+            "label": "Join a table, Already have a code? Type it in.",
+            "id": "action-join-a-table",
+            "frame": [22, 298, 349, 71],
+            "children": [
+              {
+                "role": "image",
+                "label": "Arrow Right Circle",
+                "id": "arrow.right.circle.fill",
+                "frame": [40, 320, 26, 26],
+                "children": []
+              },
+              { "role": "text", "label": "Join a table", "frame": [83, 314, 91, 20], "children": [] },
+              {
+                "role": "text",
+                "label": "Already have a code? Type it in.",
+                "frame": [83, 337, 192, 16],
+                "children": []
+              },
+              {
+                "role": "image",
+                "label": "Forward",
+                "id": "chevron.right",
+                "frame": [347, 327, 7, 12],
+                "children": []
+              }
+            ]
+          },
+          { "role": "text", "label": "YOUR GROUPS", "frame": [22, 395, 89, 12], "children": [] },
+          {
+            "role": "button",
+            "label": "MT, My table, 363ZQM, ·, 1 player",
+            "id": "group-row",
+            "frame": [35, 431, 294, 42],
+            "children": [
+              { "role": "text", "label": "MT", "frame": [45, 443, 23, 18], "children": [] },
+              { "role": "text", "label": "My table", "frame": [90, 433, 65, 19], "children": [] },
+              { "role": "text", "label": "363ZQM", "frame": [90, 456, 45, 14], "children": [] },
+              { "role": "text", "label": "·", "frame": [141, 456, 4, 14], "children": [] },
+              { "role": "text", "label": "1 player", "frame": [150, 456, 44, 14], "children": [] }
+            ]
+          },
+          {
+            "role": "button",
+            "label": "More for My table",
+            "id": "group-row",
+            "frame": [329, 430, 40, 44],
+            "children": [
+              {
+                "role": "button",
+                "frame": [329, 430, 40, 44],
+                "children": [
+                  {
+                    "role": "image",
+                    "label": "More",
+                    "id": "ellipsis",
+                    "frame": [329, 430, 40, 44],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "role": "other",
+            "label": "Vertical scroll bar, 1 page",
+            "value": "0%",
+            "frame": [360, 49, 30, 754],
+            "children": []
+          },
+          {
+            "role": "other",
+            "label": "Vertical scroll bar, 1 page",
+            "value": "0%",
+            "frame": [360, 49, 30, 754],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+]

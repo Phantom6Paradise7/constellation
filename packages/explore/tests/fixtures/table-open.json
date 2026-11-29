@@ -1,0 +1,80 @@
+[
+  {
+    "role": "application",
+    "label": "cards",
+    "frame": [0, 0, 393, 852],
+    "children": [
+      {
+        "role": "other",
+        "label": "dismiss popup",
+        "id": "PopoverDismissRegion",
+        "frame": [-393, -852, 1179, 2556],
+        "children": []
+      },
+      {
+        "role": "other",
+        "label": "dismiss popup",
+        "id": "PopoverDismissRegion",
+        "frame": [-393, -852, 1179, 2556],
+        "children": []
+      },
+      { "role": "button", "label": "Sheet Grabber", "frame": [159, 394, 76, 25], "children": [] },
+      {
+        "role": "scrollView",
+        "frame": [0, 399, 393, 453],
+        "children": [
+          { "role": "text", "label": "Your table is open", "frame": [22, 425, 225, 34], "children": [] },
+          {
+            "role": "text",
+            "label": "Send this code to whoever is playing. They can join from their own phone.",
+            "frame": [22, 465, 333, 34],
+            "children": []
+          },
+          {
+            "role": "text",
+            "label": "363ZQM",
+            "id": "group-code",
+            "frame": [22, 517, 349, 94],
+            "children": []
+          },
+          {
+            "role": "button",
+            "label": "Copy code",
+            "frame": [147, 628, 101, 19],
+            "children": [
+              {
+                "role": "image",
+                "label": "Copy",
+                "id": "doc.on.doc",
+                "frame": [147, 628, 15, 19],
+                "children": []
+              },
+              { "role": "text", "label": "Copy code", "frame": [147, 628, 101, 19], "children": [] }
+            ]
+          },
+          {
+            "role": "button",
+            "label": "Start playing",
+            "id": "sheet-primary",
+            "frame": [22, 664, 349, 54],
+            "children": []
+          },
+          {
+            "role": "other",
+            "label": "Vertical scroll bar, 1 page",
+            "value": "0%",
+            "frame": [360, 423, 30, 379],
+            "children": []
+          },
+          {
+            "role": "other",
+            "label": "Vertical scroll bar, 1 page",
+            "value": "0%",
+            "frame": [360, 423, 30, 379],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+]

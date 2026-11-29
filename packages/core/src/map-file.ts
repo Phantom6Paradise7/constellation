@@ -30,9 +30,14 @@ export function serializeMap(map: ConstellationMap): string {
 
 const withSortedLists = (screen: Screen): Screen => ({
   ...screen,
-  states: [...screen.states].sort(compareStates),
+  states: screen.states.map(withSortedTappables).sort(compareStates),
   tappables: [...screen.tappables].sort(compareTappables),
 });
+
+const withSortedTappables = (state: ScreenState): ScreenState =>
+  state.tappables === undefined
+    ? state
+    : { ...state, tappables: [...state.tappables].sort(compareTappables) };
 
 const compareScreens = (a: Screen, b: Screen) => compareText(a.id, b.id);
 
@@ -40,7 +45,10 @@ const compareLinks = (a: Link, b: Link) =>
   compareText(a.from, b.from) || compareText(a.to, b.to) || compareText(a.trigger, b.trigger);
 
 const compareStates = (a: ScreenState, b: ScreenState) =>
-  compareText(a.kind, b.kind) || compareText(a.image, b.image) || compareText(a.seenAt, b.seenAt);
+  compareText(a.kind, b.kind) ||
+  compareText(a.key, b.key) ||
+  compareText(a.image, b.image) ||
+  compareText(a.seenAt, b.seenAt);
 
 const compareTappables = (a: Tappable, b: Tappable) => compareText(a.key, b.key);
 

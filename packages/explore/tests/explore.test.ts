@@ -14,6 +14,7 @@ const JOIN_AND_BACK: ScriptedCall[] = [
   { tool: "look" },
   { tool: "back" },
   { tool: "done", args: { reason: "Saw the tables and the join sheet." } },
+  { tool: "done", args: { reason: "blocked: the rest needs a real account." } },
 ];
 
 async function scriptedRun(calls: readonly ScriptedCall[], overrides: Partial<ExploreOptions> = {}) {
@@ -41,6 +42,7 @@ describe("explore with a scripted agent over the MCP server", () => {
     expect(transcript?.instruction).toMatch(/Use only the constellation tools/);
     expect(transcript?.instruction).toMatch(/Untried here/);
     expect(transcript?.instruction).toMatch(/don't delete, pay, buy/);
+    expect(transcript?.instruction).toMatch(/done is refused while anything is untried .* "blocked:"/);
   });
 
   it("records the screens and links the agent finds, with the untried list changing after a tap", async () => {
@@ -48,7 +50,11 @@ describe("explore with a scripted agent over the MCP server", () => {
     const answers = transcript?.answers.map((answer) => answer.text ?? "") ?? [];
     expect(answers[0]).toMatch(/"Tables" \(seen before\)\.\nUntried here: "Join a table", "Settings"\./);
     expect(answers[3]).toMatch(/"Tables" \(seen before\)\.\nUntried here: "Settings"\./);
-    expect(result.stop).toEqual({ kind: "done", reason: "Saw the tables and the join sheet." });
+    expect(answers[4]).toMatch(
+      /^Not done: 2 elements on 2 screens are untried, and there is time left\.\nUntried here: "Settings"\./,
+    );
+    expect(answers[4]).toMatch(/reason starting "blocked:"/);
+    expect(result.stop).toEqual({ kind: "done", reason: "blocked: the rest needs a real account." });
     expect(result.map.links.map((link) => link.trigger).sort()).toEqual(["Swipe down", "Tap Join a table"]);
     expect(result.spend).toEqual({ usd: 0.25 });
     expect(formatSummary(result)).toMatch(/2 screens, 2 links, 2 actions, cost \$0\.25\./);

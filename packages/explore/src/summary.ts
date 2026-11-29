@@ -1,7 +1,7 @@
 import type { Screen } from "@codual/constellation-core";
 import type { Spend } from "./agents.js";
-import { describeStop, untriedBecause } from "./exploration.js";
 import type { ExploreResult } from "./explore.js";
+import { describeStop, untriedBecause } from "./stops.js";
 
 const SKIPPED_REASON = "risky, skipped on purpose";
 

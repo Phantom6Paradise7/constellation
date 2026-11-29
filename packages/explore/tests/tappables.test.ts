@@ -1,16 +1,17 @@
-import type { Tappable } from "@codual/constellation-core";
+import { findElement } from "@codual/constellation-runner";
 import { describe, expect, it } from "vitest";
 import {
   controlAround,
   isRisky,
   markTried,
   tappableAt,
+  tappableKey,
   tappablesOn,
   withNewTappables,
 } from "../src/tappables.js";
 import { element } from "./helpers/elements.js";
-
-const tappable = (key: string, state: Tappable["state"] = "untried"): Tappable => ({ key, name: key, state });
+import { recorded } from "./helpers/recorded.js";
+import { tappable } from "./helpers/tappables.js";
 
 describe("the untried list", () => {
   it("lists each tappable element once, by role and label", () => {
@@ -24,7 +25,7 @@ describe("the untried list", () => {
         ],
       }),
     ];
-    expect(tappablesOn(screen).map((each) => `${each.role}:${each.label}`)).toEqual([
+    expect([...tappablesOn(screen).values()].map((each) => `${each.role}:${each.label}`)).toEqual([
       "button:Add",
       "cell:Milk",
     ]);
@@ -35,15 +36,15 @@ describe("the untried list", () => {
     const screen = [element("button", "Add"), element("button", "Rename"), element("button", "Delete note")];
     expect(withNewTappables(known, screen)).toEqual([
       tappable("button:Add", "tried"),
-      { key: "button:Rename", name: "Rename", state: "untried" },
-      { key: "button:Delete note", name: "Delete note", state: "skipped-risky" },
+      { key: "button:Rename", name: "Rename", state: "untried", action: "tap" },
+      { key: "button:Delete note", name: "Delete note", state: "skipped-risky", action: "tap" },
     ]);
   });
 
   it("ignores numbers in a label's key, so a count changing keeps its state", () => {
     const [first] = withNewTappables([], [element("button", "3 players")]);
     expect(withNewTappables(markTried([first!], first!.key), [element("button", "4 players")])).toEqual([
-      { key: "button:# players", name: "3 players", state: "tried" },
+      { key: "button:# players", name: "3 players", state: "tried", action: "tap" },
     ]);
   });
 
@@ -121,5 +122,97 @@ describe("isRisky", () => {
     expect(isRisky(element("button", "Go", { id: "deleteAccountButton" }))).toBe(true);
     expect(isRisky(element("button", "Go", { id: "action-sign-out" }))).toBe(true);
     expect(isRisky(element("button", "Go", { id: "signOutline" }))).toBe(false);
+  });
+});
+
+describe("what counts as untried on a real app", () => {
+  it("lists one tap per option group, skips the chosen option and the sheet's handle", () => {
+    const keys = [...tappablesOn(recorded("settings")).keys()];
+    expect(keys.sort()).toEqual([
+      "button:Done",
+      "button:hand-size-10",
+      "button:hand-size-13",
+      "button:score-mode-points",
+      "button:score-mode-rounds",
+      "button:wild-cards",
+      "options:deck",
+    ]);
+    expect(tappablesOn(recorded("settings")).get("options:deck")?.label).toMatch(/^Painted/);
+  });
+
+  it("marks an option group tried whichever option is tapped", () => {
+    const settings = recorded("settings");
+    const vintage = findElement(settings, "deck-vintage");
+    expect(tappableKey(settings, vintage)).toBe("options:deck");
+    expect(tappableKey(settings, findElement(settings, "wild-cards"))).toBe("button:wild-cards");
+  });
+
+  it("never groups the buttons of a navigation or tab bar", () => {
+    const bar = [
+      element("tabBar", undefined, {
+        children: [
+          element("button", "Home", { id: "tab-home" }),
+          element("button", "Profile", { id: "tab-profile" }),
+        ],
+      }),
+    ];
+    expect([...tappablesOn(bar).keys()]).toEqual(["button:tab-home", "button:tab-profile"]);
+  });
+
+  it("keeps look-alike ids apart unless they show they are a choice", () => {
+    const actions = (role: string) => [
+      element(role, undefined, {
+        children: [
+          element("button", "Help", { id: "action-help" }),
+          element("button", "Settings", { id: "action-settings" }),
+        ],
+      }),
+    ];
+    expect([...tappablesOn(actions("other")).keys()]).toEqual([
+      "button:action-help",
+      "button:action-settings",
+    ]);
+    expect([...tappablesOn(actions("segmentedControl")).keys()]).toEqual(["options:action"]);
+  });
+
+  it("tries a group by a harmless option, so a risky one doesn't hide the rest", () => {
+    const actions = [
+      element("picker", undefined, {
+        children: [
+          element("button", "Delete", { id: "action-delete" }),
+          element("button", "Preview", { id: "action-preview" }),
+        ],
+      }),
+    ];
+    expect(withNewTappables([], actions)).toEqual([
+      { key: "options:action", name: "Preview", state: "untried", action: "tap" },
+    ]);
+  });
+
+  it("finds chosen options in one pass, however deep the controls nest", () => {
+    let nested = element("image", "Selected");
+    for (let depth = 0; depth < 1_500; depth += 1) {
+      nested = element("cell", `Row ${depth}`, { children: [nested] });
+    }
+    const startedAt = performance.now();
+    expect(tappablesOn([nested]).size).toBe(0);
+    expect(performance.now() - startedAt).toBeLessThan(1_000);
+  });
+
+  it("doesn't group look-alike ids that differ before the last dash", () => {
+    const keys = [...tappablesOn(recorded("tables-empty")).keys()];
+    expect(keys.sort()).toEqual([
+      "button:action-create-a-table",
+      "button:action-join-a-table",
+      "button:home-settings",
+    ]);
+  });
+
+  it("counts a text field once, as something to type into", () => {
+    expect([...tappablesOn(recorded("join")).keys()]).toEqual([
+      "textField:code-field",
+      "button:sheet-primary",
+    ]);
+    expect(withNewTappables([], recorded("join")).map((each) => each.action)).toEqual(["type", "tap"]);
   });
 });

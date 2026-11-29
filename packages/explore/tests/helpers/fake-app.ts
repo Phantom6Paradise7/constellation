@@ -91,7 +91,7 @@ function elementsOf({ title, controls, backButton }: FakeScreen): ScreenElement[
 }
 
 /** A tiny PNG whose colour is set by the screen's name, so each screen's picture differs and repeats exactly. */
-async function pictureOf(name: string): Promise<Buffer> {
+export async function pictureOf(name: string): Promise<Buffer> {
   const [red = 0, green = 0, blue = 0] = createHash("sha256").update(name).digest();
   return sharp({ create: { width: 8, height: 16, channels: 3, background: { r: red, g: green, b: blue } } })
     .png()

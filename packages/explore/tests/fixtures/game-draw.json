@@ -1,0 +1,225 @@
+[
+  {
+    "role": "application",
+    "label": "cards",
+    "frame": [0, 0, 393, 852],
+    "children": [
+      { "role": "button", "label": "Back", "id": "exit-button", "frame": [10, 59, 44, 44], "children": [] },
+      {
+        "role": "text",
+        "label": "Draw from the deck or the discard pile",
+        "id": "status",
+        "frame": [86, 74, 221, 14],
+        "children": []
+      },
+      {
+        "role": "text",
+        "label": "🧑🏽, You, 0, 13 cards",
+        "id": "seat-0",
+        "frame": [45, 113, 54, 124],
+        "children": [
+          { "role": "text", "label": "🧑🏽", "frame": [50, 117, 44, 47], "children": [] },
+          { "role": "text", "label": "You", "frame": [61, 173, 22, 14], "children": [] },
+          { "role": "text", "label": "0", "frame": [67, 193, 11, 19], "children": [] },
+          { "role": "text", "label": "13 cards", "frame": [57, 219, 30, 18], "children": [] }
+        ]
+      },
+      {
+        "role": "text",
+        "label": "🧑🏽‍🦱, Ava, 0, 13 cards",
+        "id": "seat-1",
+        "frame": [170, 113, 54, 124],
+        "children": [
+          { "role": "text", "label": "🧑🏽‍🦱", "frame": [175, 117, 44, 47], "children": [] },
+          { "role": "text", "label": "Ava", "frame": [180, 173, 34, 14], "children": [] },
+          { "role": "text", "label": "0", "frame": [191, 193, 11, 19], "children": [] },
+          { "role": "text", "label": "13 cards", "frame": [182, 219, 30, 18], "children": [] }
+        ]
+      },
+      {
+        "role": "text",
+        "label": "🧑🏾, Ben, 0, 13 cards",
+        "id": "seat-2",
+        "frame": [294, 113, 54, 124],
+        "children": [
+          { "role": "text", "label": "🧑🏾", "frame": [299, 117, 44, 47], "children": [] },
+          { "role": "text", "label": "Ben", "frame": [307, 173, 27, 14], "children": [] },
+          { "role": "text", "label": "0", "frame": [316, 193, 11, 19], "children": [] },
+          { "role": "text", "label": "13 cards", "frame": [306, 219, 30, 18], "children": [] }
+        ]
+      },
+      {
+        "role": "text",
+        "label": "Deck, 64 left",
+        "id": "pile-stock",
+        "frame": [85, 316, 99, 176],
+        "children": [
+          { "role": "image", "label": "Classic/BACK", "frame": [85, 316, 99, 138], "children": [] },
+          { "role": "image", "label": "Classic/BACK", "frame": [84, 314, 98, 138], "children": [] },
+          { "role": "image", "label": "Classic/BACK", "frame": [82, 313, 99, 138], "children": [] },
+          { "role": "text", "label": "Deck", "frame": [118, 463, 33, 12], "children": [] },
+          { "role": "text", "label": "64 left", "frame": [115, 478, 38, 14], "children": [] }
+        ]
+      },
+      {
+        "role": "text",
+        "label": "Discard, 9♦",
+        "id": "pile-discard",
+        "frame": [210, 316, 98, 176],
+        "children": [
+          { "role": "image", "label": "Classic/9D", "frame": [210, 316, 98, 138], "children": [] },
+          { "role": "text", "label": "Discard", "frame": [231, 463, 55, 12], "children": [] },
+          { "role": "text", "label": "9♦", "frame": [250, 478, 17, 14], "children": [] }
+        ]
+      },
+      {
+        "role": "button",
+        "label": "Discard",
+        "id": "discard-button",
+        "frame": [8, 553, 54, 54],
+        "children": []
+      },
+      {
+        "role": "button",
+        "label": "Sort",
+        "id": "arrow.left.arrow.right",
+        "frame": [72, 553, 54, 54],
+        "children": []
+      },
+      {
+        "role": "text",
+        "label": "74, Loose",
+        "id": "deadwood",
+        "frame": [168, 563, 36, 35],
+        "children": [
+          { "role": "text", "label": "74", "frame": [173, 563, 25, 23], "children": [] },
+          { "role": "text", "label": "Loose", "frame": [168, 587, 36, 11], "children": [] }
+        ]
+      },
+      {
+        "role": "text",
+        "label": "1 / 4, Sets",
+        "id": "sets",
+        "frame": [240, 563, 40, 35],
+        "children": [
+          { "role": "text", "label": "1 / 4", "frame": [240, 563, 40, 23], "children": [] },
+          { "role": "text", "label": "Sets", "frame": [247, 587, 28, 11], "children": [] }
+        ]
+      },
+      {
+        "role": "text",
+        "label": "0, Score",
+        "id": "score",
+        "frame": [317, 563, 37, 35],
+        "children": [
+          { "role": "text", "label": "0", "frame": [329, 563, 13, 23], "children": [] },
+          { "role": "text", "label": "Score", "frame": [317, 587, 37, 11], "children": [] }
+        ]
+      },
+      {
+        "role": "other",
+        "id": "card-AC-1",
+        "value": "idle",
+        "frame": [8, 640, 99, 138],
+        "children": [
+          { "role": "image", "label": "Classic/AC", "frame": [8, 640, 99, 138], "children": [] },
+          { "role": "image", "label": "AppIcon", "frame": [10, 750, 17, 17], "children": [] }
+        ]
+      },
+      {
+        "role": "other",
+        "id": "card-AD",
+        "value": "idle",
+        "frame": [31, 640, 99, 138],
+        "children": [
+          { "role": "image", "label": "Classic/AD", "frame": [31, 640, 99, 138], "children": [] },
+          { "role": "image", "label": "AppIcon", "frame": [33, 750, 18, 18], "children": [] }
+        ]
+      },
+      {
+        "role": "other",
+        "id": "card-AS-1",
+        "value": "idle",
+        "frame": [54, 640, 99, 138],
+        "children": [
+          { "role": "image", "label": "Classic/AS", "frame": [54, 640, 99, 138], "children": [] },
+          { "role": "image", "label": "AppIcon", "frame": [56, 750, 17, 17], "children": [] }
+        ]
+      },
+      {
+        "role": "other",
+        "id": "card-KD-1",
+        "value": "idle",
+        "frame": [78, 640, 99, 138],
+        "children": [{ "role": "image", "label": "Classic/KD", "frame": [78, 640, 99, 138], "children": [] }]
+      },
+      {
+        "role": "other",
+        "id": "card-JD-1",
+        "value": "idle",
+        "frame": [101, 640, 99, 138],
+        "children": [{ "role": "image", "label": "Classic/JD", "frame": [101, 640, 99, 138], "children": [] }]
+      },
+      {
+        "role": "other",
+        "id": "card-10C",
+        "value": "idle",
+        "frame": [124, 640, 99, 138],
+        "children": [
+          { "role": "image", "label": "Classic/10C", "frame": [124, 640, 99, 138], "children": [] }
+        ]
+      },
+      {
+        "role": "other",
+        "id": "card-10D",
+        "value": "idle",
+        "frame": [147, 640, 99, 138],
+        "children": [
+          { "role": "image", "label": "Classic/10D", "frame": [147, 640, 99, 138], "children": [] }
+        ]
+      },
+      {
+        "role": "other",
+        "id": "card-9S-1",
+        "value": "idle",
+        "frame": [170, 640, 99, 138],
+        "children": [{ "role": "image", "label": "Classic/9S", "frame": [170, 640, 99, 138], "children": [] }]
+      },
+      {
+        "role": "other",
+        "id": "card-6C-1",
+        "value": "idle",
+        "frame": [194, 640, 99, 138],
+        "children": [{ "role": "image", "label": "Classic/6C", "frame": [194, 640, 99, 138], "children": [] }]
+      },
+      {
+        "role": "other",
+        "id": "card-6S-1",
+        "value": "idle",
+        "frame": [217, 640, 99, 138],
+        "children": [{ "role": "image", "label": "Classic/6S", "frame": [217, 640, 99, 138], "children": [] }]
+      },
+      {
+        "role": "other",
+        "id": "card-5H-1",
+        "value": "idle",
+        "frame": [240, 640, 99, 138],
+        "children": [{ "role": "image", "label": "Classic/5H", "frame": [240, 640, 99, 138], "children": [] }]
+      },
+      {
+        "role": "other",
+        "id": "card-4D",
+        "value": "idle",
+        "frame": [263, 640, 99, 138],
+        "children": [{ "role": "image", "label": "Classic/4D", "frame": [263, 640, 99, 138], "children": [] }]
+      },
+      {
+        "role": "other",
+        "id": "card-4D-1",
+        "value": "idle",
+        "frame": [286, 640, 99, 138],
+        "children": [{ "role": "image", "label": "Classic/4D", "frame": [286, 640, 99, 138], "children": [] }]
+      }
+    ]
+  }
+]

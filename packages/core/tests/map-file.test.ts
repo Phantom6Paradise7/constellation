@@ -60,20 +60,20 @@ describe("serializeMap and parseMap", () => {
 
   it("keeps each screen's tappables with their states, sorted by key", () => {
     const tappables = [
-      { key: "button:settings", name: "Settings", state: "tried" as const },
-      { key: "button:delete", name: "Delete", state: "skipped-risky" as const },
-      { key: "button:join", name: "Join", state: "untried" as const },
+      { key: "button:settings", name: "Settings", state: "tried" as const, action: "tap" as const },
+      { key: "button:delete", name: "Delete", state: "skipped-risky" as const, action: "tap" as const },
+      { key: "textField:code", name: "Code", state: "untried" as const, action: "type" as const },
     ];
     const [read] = parseMap(serializeMap(map([screen("home", { tappables })]))).screens;
-    expect(read?.tappables).toEqual([tappables[1], tappables[2], tappables[0]]);
+    expect(read?.tappables).toEqual([tappables[1], tappables[0], tappables[2]]);
   });
 
-  it("sorts states by kind, then image, then when they were seen", () => {
+  it("sorts states by kind, then key, then image", () => {
     const states = [
-      { kind: "other" as const, image: image("b"), seenAt: "2026-11-28T10:00:00.000Z" },
-      { kind: "other" as const, image: image("a"), seenAt: "2026-11-28T10:00:02.000Z" },
-      { kind: "other" as const, image: image("a"), seenAt: "2026-11-28T10:00:01.000Z" },
-      { kind: "error" as const, image: image("c"), seenAt: "2026-11-28T10:00:00.000Z" },
+      { kind: "other" as const, key: "b", image: image("b"), seenAt: "2026-11-28T10:00:00.000Z" },
+      { kind: "other" as const, key: "a", image: image("d"), seenAt: "2026-11-28T10:00:02.000Z" },
+      { kind: "other" as const, key: "a", image: image("a"), seenAt: "2026-11-28T10:00:02.000Z" },
+      { kind: "error" as const, key: "c", image: image("c"), seenAt: "2026-11-28T10:00:00.000Z" },
     ];
     const [read] = parseMap(serializeMap(map([screen("home", { states })]))).screens;
     expect(read?.states).toEqual([states[3], states[2], states[1], states[0]]);
@@ -119,15 +119,15 @@ describe("parseMap", () => {
 
   it("refuses an image that isn't a content-addressed .webp", () => {
     const states = [
-      { kind: "default" as const, image: "images/home.png", seenAt: "2026-11-28T10:00:00.000Z" },
+      { kind: "default" as const, key: "", image: "images/home.png", seenAt: "2026-11-28T10:00:00.000Z" },
     ];
     expect(parseObject(map([screen("home", { states })]))).toThrow(/images\/<sha-256>\.webp/);
   });
 
   it("refuses a screen that lists an element twice", () => {
     const twice = [
-      { key: "button:join", name: "Join", state: "untried" as const },
-      { key: "button:join", name: "Join", state: "tried" as const },
+      { key: "button:join", name: "Join", state: "untried" as const, action: "tap" as const },
+      { key: "button:join", name: "Join", state: "tried" as const, action: "tap" as const },
     ];
     expect(parseObject(map([screen("home", { tappables: twice })]))).toThrow(/lists an element twice/);
   });
@@ -143,8 +143,21 @@ describe("parseMap", () => {
     },
   );
 
+  it("reads a version 1 map, its states keyed by nothing and its elements tapped", () => {
+    const states = [
+      { kind: "default", image: image("a"), seenAt: "2026-11-28T10:00:00.000Z" },
+      { kind: "loading", image: image("b"), seenAt: "2026-11-28T10:00:01.000Z" },
+    ];
+    const tappables = [{ key: "button:join", name: "Join", state: "untried" }];
+    const old = { ...map([]), version: 1, screens: [{ ...screen("home"), states, tappables }] };
+    const read = parseMap(JSON.stringify(old));
+    expect(read.version).toBe(1);
+    expect(read.screens[0]?.tappables[0]?.action).toBe("tap");
+    expect(read.screens[0]?.states.map((state) => state.key)).toEqual(["", ""]);
+  });
+
   it("refuses an unknown version", () => {
-    expect(parseObject({ ...map([]), version: 2 })).toThrow();
+    expect(parseObject({ ...map([]), version: 3 })).toThrow();
   });
 
   it("refuses unknown fields", () => {

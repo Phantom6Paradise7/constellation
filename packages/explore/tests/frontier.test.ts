@@ -1,8 +1,8 @@
-import type { Link, Tappable } from "@codual/constellation-core";
+import type { Link } from "@codual/constellation-core";
 import { describe, expect, it } from "vitest";
 import { nearestFrontier, nothingUntried } from "../src/frontier.js";
+import { tappable } from "./helpers/tappables.js";
 
-const tappable = (key: string, state: Tappable["state"] = "untried"): Tappable => ({ key, name: key, state });
 const link = (from: string, to: string, trigger: string): Link => ({
   from,
   to,

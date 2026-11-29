@@ -1,4 +1,5 @@
-import type { Budget } from "./exploration.js";
+import type { Budget } from "./stops.js";
+import { BLOCKED } from "./tools.js";
 
 export const FOCUSES = ["everything", "journey", "edges"] as const;
 export type Focus = (typeof FOCUSES)[number];
@@ -26,9 +27,10 @@ export function explorationInstruction({ focus, minutes, budget }: InstructionOp
     "- Start with look. Every tool shows the screen it leaves you on, with its id and what is still untried there.",
     '- Work through the "Untried here" list. When a screen has nothing untried, follow the path the tool gives to a screen that still has some.',
     "- Never do anything destructive or that reaches other people: don't delete, pay, buy, subscribe, sign out, send, share or post.",
-    "- If a screen asks you to sign in, call done.",
+    `- If a screen asks you to sign in, call done with a reason starting "${BLOCKED}".`,
     "- When a field needs text, type short made-up test data, never real personal details.",
     `- You have ${minutes} minutes and at most ${budget.maxActions} actions. Exploring stops by itself after ${budget.maxActionsWithoutNewScreen} actions in a row find no new screen.`,
-    "- When you have seen what you can, or a tool says exploring has stopped, call done with one sentence on what you covered.",
+    `- Use all the time you have. done is refused while anything is untried and time is left, unless the reason starts "${BLOCKED}" (such as "${BLOCKED} needs sign-in" or "${BLOCKED} only risky elements are left").`,
+    "- When nothing is left, or a tool says exploring has stopped, call done with one sentence on what you covered.",
   ].join("\n");
 }

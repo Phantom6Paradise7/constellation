@@ -8,6 +8,14 @@ const INPUT_BAR_HEIGHT = 50;
 const SYSTEM_IDS: ReadonlySet<string> = new Set(["PopoverDismissRegion"]);
 /** The handle the system draws at the top of a sheet; dragging it down dismisses the sheet. */
 const SHEET_GRABBER = "Sheet Grabber";
+const BAR_ROLES: ReadonlySet<string> = new Set(["navigationBar", "tabBar"]);
+/** Whole parts of an id that mark one item of a list, such as `group-row`. */
+const LIST_ITEM_PARTS: ReadonlySet<string> = new Set(["cell", "item", "row"]);
+const ID_PARTS = /[-_.\s]+/;
+/** Text longer than this reads as content, such as a message, rather than a name. */
+const MAX_NAME_LENGTH = 40;
+export const HAS_DIGIT = /\d/;
+const HAS_LETTER = /\p{L}/u;
 
 /**
  * The app's own elements: without the keyboard, the typing bar and buttons the system shows with it, or the area
@@ -37,12 +45,51 @@ export function backButton(elements: readonly ScreenElement[]): ScreenElement | 
     .find((element) => element.role === "button" && element.frame[0] < width * LEADING_SHARE);
 }
 
+/** Everything inside the navigation and tab bars. */
+export const barContents = (elements: readonly ScreenElement[]) =>
+  allElements(elements)
+    .filter((element) => BAR_ROLES.has(element.role))
+    .flatMap((bar) => allElements(bar.children));
+
 /** The handle at the top of a sheet, if one is open. */
 export const sheetGrabber = (elements: readonly ScreenElement[]) =>
-  allElements(elements).find((element) => element.role === "button" && element.label === SHEET_GRABBER);
+  allElements(elements).find(isSheetGrabber);
+
+export const isSheetGrabber = (element: ScreenElement) =>
+  element.role === "button" && element.label === SHEET_GRABBER;
 
 /** The screen's size, from the app's own element that holds everything else. */
 export function screenSize(elements: readonly ScreenElement[]): { width: number; height: number } {
   const [, , width, height] = elements[0]?.frame ?? [0, 0, 0, 0];
   return { width, height };
 }
+
+/** `target` and the elements it sits inside, outermost first; undefined when it isn't on screen. */
+export function pathTo(
+  elements: readonly ScreenElement[],
+  target: ScreenElement,
+): ScreenElement[] | undefined {
+  for (const element of elements) {
+    if (element === target) return [element];
+    const inside = pathTo(element.children, target);
+    if (inside !== undefined) return [element, ...inside];
+  }
+  return undefined;
+}
+
+/** Whether the element is one item of a list: a cell, or an id like `group-row`. */
+export const isListItem = (element: ScreenElement) =>
+  element.role === "cell" || (element.id?.split(ID_PARTS).some((part) => LIST_ITEM_PARTS.has(part)) ?? false);
+
+/** Every element on screen outside the list items, each before its children. */
+export const outsideLists = (elements: readonly ScreenElement[]): ScreenElement[] =>
+  elements.flatMap((element) => (isListItem(element) ? [] : [element, ...outsideLists(element.children)]));
+
+/** A short line of words, without numbers, that can name a screen; not a group's label made of its texts. */
+export const isReadableText = (element: ScreenElement) =>
+  element.role === "text" &&
+  element.children.length === 0 &&
+  element.label !== undefined &&
+  element.label.length <= MAX_NAME_LENGTH &&
+  HAS_LETTER.test(element.label) &&
+  !HAS_DIGIT.test(element.label);

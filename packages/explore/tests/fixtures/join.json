@@ -1,0 +1,77 @@
+[
+  {
+    "role": "application",
+    "label": "cards",
+    "frame": [0, 0, 393, 852],
+    "children": [
+      { "role": "button", "label": "Sheet Grabber", "frame": [159, 64, 76, 25], "children": [] },
+      {
+        "role": "scrollView",
+        "frame": [0, 69, 393, 783],
+        "children": [
+          { "role": "text", "label": "Join a table", "frame": [22, 95, 145, 34], "children": [] },
+          {
+            "role": "text",
+            "label": "Six characters, from whoever set the table up.",
+            "frame": [22, 136, 297, 17],
+            "children": []
+          },
+          { "role": "textField", "id": "code-field", "frame": [22, 171, 349, 82], "children": [] },
+          {
+            "role": "button",
+            "label": "Join",
+            "id": "sheet-primary",
+            "frame": [22, 268, 349, 54],
+            "children": []
+          },
+          {
+            "role": "other",
+            "label": "Vertical scroll bar, 1 page",
+            "value": "0%",
+            "frame": [360, 94, 30, 422],
+            "children": []
+          },
+          {
+            "role": "other",
+            "label": "Vertical scroll bar, 1 page",
+            "value": "0%",
+            "frame": [360, 94, 30, 422],
+            "children": []
+          }
+        ]
+      },
+      {
+        "role": "other",
+        "id": "SystemInputAssistantView",
+        "frame": [0, 516, 393, 45],
+        "children": [
+          {
+            "role": "other",
+            "id": "CenterPageView",
+            "frame": [0, 516, 393, 45],
+            "children": [
+              { "role": "scrollView", "frame": [0, 516, 393, 45], "children": [] },
+              { "role": "other", "label": "Typing Predictions", "frame": [0, 516, 393, 45], "children": [] }
+            ]
+          }
+        ]
+      },
+      { "role": "keyboard", "frame": [0, 561, 393, 233], "children": [] },
+      {
+        "role": "button",
+        "label": "Next keyboard",
+        "value": "日本語かな",
+        "frame": [8, 784, 68, 69],
+        "children": []
+      },
+      {
+        "role": "button",
+        "label": "Dictate",
+        "id": "dictation",
+        "frame": [316, 783, 68, 69],
+        "children": []
+      },
+      { "role": "button", "label": "Dictate", "id": "dictation", "frame": [316, 783, 68, 69], "children": [] }
+    ]
+  }
+]

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { budgetStop } from "../src/exploration.js";
+import { budgetStop } from "../src/stops.js";
 
 const BUDGET = { maxActions: 10, maxActionsWithoutNewScreen: 3 };
 

@@ -1,0 +1,86 @@
+[
+  {
+    "role": "application",
+    "label": "cards",
+    "frame": [0, 0, 393, 852],
+    "children": [
+      { "role": "image", "frame": [-15, 188, 550, 388], "children": [] },
+      {
+        "role": "collection",
+        "frame": [135, 338, 250, 852],
+        "children": [
+          {
+            "role": "cell",
+            "frame": [135, 338, 250, 44],
+            "children": [
+              {
+                "role": "button",
+                "label": "Copy code",
+                "id": "doc.on.doc",
+                "frame": [135, 338, 250, 44],
+                "children": [
+                  {
+                    "role": "image",
+                    "label": "document.on.document",
+                    "id": "document.on.document",
+                    "frame": [347, 348, 21, 23],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "role": "cell",
+            "frame": [135, 382, 250, 44],
+            "children": [
+              {
+                "role": "button",
+                "label": "Leave table",
+                "id": "trash",
+                "frame": [135, 382, 250, 44],
+                "children": [
+                  {
+                    "role": "image",
+                    "label": "trash",
+                    "id": "trash",
+                    "frame": [348, 393, 19, 21],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "role": "other",
+            "label": "Vertical scroll bar, 1 page",
+            "value": "0%",
+            "frame": [352, 349, 30, 66],
+            "children": []
+          },
+          {
+            "role": "other",
+            "label": "Horizontal scroll bar, 1 page",
+            "value": "0%",
+            "frame": [135, 382, 250, 30],
+            "children": []
+          },
+          {
+            "role": "other",
+            "label": "Vertical scroll bar, 1 page",
+            "value": "0%",
+            "frame": [352, 349, 30, 66],
+            "children": []
+          },
+          {
+            "role": "other",
+            "label": "Horizontal scroll bar, 1 page",
+            "value": "0%",
+            "frame": [135, 382, 250, 30],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+]

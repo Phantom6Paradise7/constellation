@@ -1,0 +1,59 @@
+[
+  {
+    "role": "application",
+    "label": "cards",
+    "frame": [0, 0, 393, 852],
+    "children": [
+      {
+        "role": "other",
+        "label": "dismiss popup",
+        "id": "PopoverDismissRegion",
+        "frame": [-393, -852, 1179, 2556],
+        "children": []
+      },
+      {
+        "role": "other",
+        "label": "dismiss popup",
+        "id": "PopoverDismissRegion",
+        "frame": [-393, -852, 1179, 2556],
+        "children": []
+      },
+      { "role": "button", "label": "Sheet Grabber", "frame": [159, 394, 76, 25], "children": [] },
+      {
+        "role": "scrollView",
+        "frame": [0, 399, 393, 453],
+        "children": [
+          { "role": "text", "label": "Create a table", "frame": [22, 425, 176, 34], "children": [] },
+          {
+            "role": "text",
+            "label": "Give it a name if you like. You will get a code to pass around.",
+            "frame": [22, 465, 305, 34],
+            "children": []
+          },
+          { "role": "textField", "id": "table-name-field", "frame": [22, 517, 349, 53], "children": [] },
+          {
+            "role": "button",
+            "label": "Create table",
+            "id": "sheet-primary",
+            "frame": [22, 586, 349, 54],
+            "children": []
+          },
+          {
+            "role": "other",
+            "label": "Vertical scroll bar, 1 page",
+            "value": "0%",
+            "frame": [360, 423, 30, 379],
+            "children": []
+          },
+          {
+            "role": "other",
+            "label": "Vertical scroll bar, 1 page",
+            "value": "0%",
+            "frame": [360, 423, 30, 379],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+]

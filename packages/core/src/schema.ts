@@ -4,7 +4,8 @@ import { z } from "zod";
 const IMAGE_PATH = /^images\/[0-9a-f]{64}\.webp$/;
 
 export const platformSchema = z.enum(["ios", "android", "react-native"]);
-export const stateKindSchema = z.enum(["default", "loading", "empty", "error", "other"]);
+/** `overlay` is a menu, context menu, action sheet or popover open over the screen. */
+export const stateKindSchema = z.enum(["default", "loading", "empty", "error", "overlay", "other"]);
 export const linkKindSchema = z.enum(["push", "sheet", "tab", "back", "deeplink", "other"]);
 /** Whether exploring has tapped an element yet, or leaves it alone because tapping it could do harm. */
 export const elementStateSchema = z.enum(["untried", "tried", "skipped-risky"]);
@@ -23,18 +24,27 @@ export const sourceSchema = z.strictObject({
   line: z.int().positive(),
 });
 
-export const screenStateSchema = z.strictObject({
-  kind: stateKindSchema,
-  image: z.string().regex(IMAGE_PATH, "An image must be images/<sha-256>.webp."),
-  seenAt: z.iso.datetime(),
-});
-
-/** Something on a screen that can be tapped, so a later run carries on where this one left off. */
+/** Something on a screen that can be tried, so a later run carries on where this one left off. */
 export const tappableSchema = z.strictObject({
   /** Its role and id or label, the same on every visit wherever it sits. */
   key: z.string().min(1),
   name: z.string().min(1),
   state: elementStateSchema,
+  /** What trying it takes: a tap, or typing into it (a text field). */
+  action: z.enum(["tap", "type"]).default("tap"),
+});
+
+export const screenStateSchema = z.strictObject({
+  kind: stateKindSchema,
+  /**
+   * What sets this state apart from the screen's others, such as `list items` or `menu: Copy, Leave`; empty when
+   * nothing does. Missing in version 1 maps, which kept one state per screen.
+   */
+  key: z.string().default(""),
+  image: z.string().regex(IMAGE_PATH, "An image must be images/<sha-256>.webp."),
+  seenAt: z.iso.datetime(),
+  /** On an overlay, what it offers, kept apart from what the screen beneath offers. */
+  tappables: z.array(tappableSchema).optional(),
 });
 
 export const screenSchema = z.strictObject({
@@ -58,8 +68,14 @@ export const linkSchema = z.strictObject({
   confirmed: z.boolean(),
 });
 
+/**
+ * Version 2 added state keys, overlays and how each element is tried. A version 1 map still reads, but its screen ids
+ * came from an older fingerprint.
+ */
+export const MAP_VERSION = 2;
+
 const mapShape = z.strictObject({
-  version: z.literal(1),
+  version: z.literal([1, MAP_VERSION]),
   app: z.strictObject({ name: z.string().min(1), platform: platformSchema }),
   screens: z.array(screenSchema),
   links: z.array(linkSchema),

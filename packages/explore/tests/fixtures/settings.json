@@ -1,0 +1,232 @@
+[
+  {
+    "role": "application",
+    "label": "cards",
+    "frame": [0, 0, 393, 852],
+    "children": [
+      {
+        "role": "other",
+        "label": "dismiss popup",
+        "id": "PopoverDismissRegion",
+        "frame": [-393, -852, 1179, 2556],
+        "children": []
+      },
+      {
+        "role": "other",
+        "label": "dismiss popup",
+        "id": "PopoverDismissRegion",
+        "frame": [-393, -852, 1179, 2556],
+        "children": []
+      },
+      { "role": "button", "label": "Sheet Grabber", "frame": [159, 394, 76, 25], "children": [] },
+      {
+        "role": "navigationBar",
+        "id": "Settings",
+        "frame": [0, 399, 393, 56],
+        "children": [
+          { "role": "text", "label": "Settings", "frame": [163, 416, 67, 20], "children": [] },
+          {
+            "role": "other",
+            "label": "Done",
+            "frame": [332, 414, 45, 26],
+            "children": [{ "role": "button", "label": "Done", "frame": [332, 414, 45, 26], "children": [] }]
+          }
+        ]
+      },
+      {
+        "role": "scrollView",
+        "frame": [0, 399, 393, 453],
+        "children": [
+          { "role": "text", "label": "DECK", "frame": [20, 475, 33, 12], "children": [] },
+          {
+            "role": "button",
+            "label": "Painted, Hand-painted Hand-painted on ivory",
+            "id": "deck-painted",
+            "frame": [20, 499, 353, 68],
+            "children": [
+              { "role": "image", "label": "Painted/KS", "frame": [36, 507, 40, 52], "children": [] },
+              { "role": "image", "label": "Painted/QH", "frame": [50, 507, 40, 52], "children": [] },
+              { "role": "text", "label": "Painted", "frame": [106, 516, 53, 18], "children": [] },
+              {
+                "role": "text",
+                "label": "Hand-painted Hand-painted on ivory",
+                "frame": [106, 536, 191, 13],
+                "children": []
+              },
+              {
+                "role": "image",
+                "label": "circle",
+                "id": "circle",
+                "frame": [340, 523, 19, 19],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "button",
+            "label": "Classic, The standard English pattern",
+            "id": "deck-classic",
+            "frame": [20, 574, 353, 68],
+            "children": [
+              { "role": "image", "label": "Classic/KS", "frame": [36, 582, 40, 52], "children": [] },
+              { "role": "image", "label": "Classic/QH", "frame": [50, 582, 40, 52], "children": [] },
+              { "role": "text", "label": "Classic", "frame": [106, 591, 51, 18], "children": [] },
+              {
+                "role": "text",
+                "label": "The standard English pattern",
+                "frame": [106, 611, 152, 13],
+                "children": []
+              },
+              {
+                "role": "image",
+                "label": "Selected",
+                "id": "checkmark.circle.fill",
+                "frame": [340, 599, 19, 19],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "button",
+            "label": "Vintage, French pattern — King, Queen, Jack",
+            "id": "deck-vintage",
+            "frame": [20, 650, 353, 67],
+            "children": [
+              { "role": "image", "label": "Vintage/KS", "frame": [36, 658, 40, 52], "children": [] },
+              { "role": "image", "label": "Vintage/QH", "frame": [50, 658, 40, 52], "children": [] },
+              { "role": "text", "label": "Vintage", "frame": [106, 667, 56, 18], "children": [] },
+              {
+                "role": "text",
+                "label": "French pattern — King, Queen, Jack",
+                "frame": [106, 687, 191, 13],
+                "children": []
+              },
+              {
+                "role": "image",
+                "label": "circle",
+                "id": "circle",
+                "frame": [340, 674, 19, 19],
+                "children": []
+              }
+            ]
+          },
+          { "role": "text", "label": "COURT CARDS", "frame": [20, 729, 88, 12], "children": [] },
+          {
+            "role": "scrollView",
+            "frame": [20, 751, 353, 117],
+            "children": [
+              { "role": "image", "label": "Classic/KS", "frame": [20, 755, 78, 109], "children": [] },
+              { "role": "image", "label": "Classic/QH", "frame": [108, 755, 78, 109], "children": [] },
+              { "role": "image", "label": "Classic/JD", "frame": [196, 755, 78, 109], "children": [] },
+              { "role": "image", "label": "Classic/AS", "frame": [284, 755, 78, 109], "children": [] },
+              { "role": "image", "label": "Classic/BACK", "frame": [372, 755, 78, 109], "children": [] }
+            ]
+          },
+          { "role": "text", "label": "HAND SIZE", "frame": [20, 895, 67, 12], "children": [] },
+          {
+            "role": "button",
+            "label": "10, cards",
+            "id": "hand-size-10",
+            "frame": [20, 919, 172, 61],
+            "children": [
+              { "role": "text", "label": "10", "frame": [94, 931, 24, 22], "children": [] },
+              { "role": "text", "label": "cards", "frame": [92, 955, 28, 12], "children": [] }
+            ]
+          },
+          {
+            "role": "button",
+            "label": "13, cards",
+            "id": "hand-size-13",
+            "frame": [202, 919, 171, 61],
+            "children": [
+              { "role": "text", "label": "13", "frame": [275, 931, 24, 22], "children": [] },
+              { "role": "text", "label": "cards", "frame": [273, 955, 28, 12], "children": [] }
+            ]
+          },
+          {
+            "role": "text",
+            "label": "Three and four seats deal from two decks, so a thirteen-card hand still leaves a deep stock.",
+            "frame": [20, 991, 351, 26],
+            "children": []
+          },
+          { "role": "text", "label": "SCORING", "frame": [20, 1044, 56, 12], "children": [] },
+          {
+            "role": "button",
+            "label": "Points, to 100",
+            "id": "score-mode-points",
+            "frame": [20, 1068, 172, 57],
+            "children": [
+              { "role": "text", "label": "Points", "frame": [83, 1080, 45, 18], "children": [] },
+              { "role": "text", "label": "to 100", "frame": [89, 1101, 33, 12], "children": [] }
+            ]
+          },
+          {
+            "role": "button",
+            "label": "Rounds, to 3",
+            "id": "score-mode-rounds",
+            "frame": [202, 1068, 171, 57],
+            "children": [
+              { "role": "text", "label": "Rounds", "frame": [260, 1080, 54, 18], "children": [] },
+              { "role": "text", "label": "to 3", "frame": [277, 1101, 20, 12], "children": [] }
+            ]
+          },
+          {
+            "role": "text",
+            "label": "Loose cards convert to points. Big hands are worth more. Changing this starts a new game.",
+            "frame": [20, 1137, 353, 26],
+            "children": []
+          },
+          { "role": "text", "label": "WILD CARDS", "frame": [20, 1189, 77, 12], "children": [] },
+          {
+            "role": "button",
+            "label": "Jokers, Two per deck. Stands in for any card in a set or run.",
+            "id": "wild-cards",
+            "frame": [20, 1213, 353, 68],
+            "children": [
+              {
+                "role": "image",
+                "label": "Classic/JOKER_BLACK",
+                "frame": [32, 1223, 34, 48],
+                "children": []
+              },
+              { "role": "text", "label": "Jokers", "frame": [78, 1224, 48, 18], "children": [] },
+              {
+                "role": "text",
+                "label": "Two per deck. Stands in for any card in a set or run.",
+                "frame": [78, 1244, 217, 26],
+                "children": []
+              },
+              {
+                "role": "image",
+                "label": "circle",
+                "id": "circle",
+                "frame": [340, 1237, 19, 19],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "text",
+            "label": "A joker left in your hand counts nothing against you. Turning this on starts a new game.",
+            "frame": [20, 1293, 341, 26],
+            "children": []
+          },
+          {
+            "role": "other",
+            "label": "Vertical scroll bar, 3 pages",
+            "value": "0%",
+            "frame": [360, 455, 30, 348],
+            "children": []
+          },
+          {
+            "role": "other",
+            "label": "Vertical scroll bar, 3 pages",
+            "value": "0%",
+            "frame": [360, 455, 30, 348],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+]

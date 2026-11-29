@@ -1,15 +1,17 @@
-import type { Screen } from "@codual/constellation-core";
 import { formatScreen } from "@codual/constellation-runner";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
-import { describeStop, type Exploration, type Sighting, type TapTarget } from "./exploration.js";
+import type { Exploration, Sighting, TapTarget, UntriedLeft } from "./exploration.js";
+import { describeStop } from "./stops.js";
 import { untried } from "./tappables.js";
 
 /** The tools the agent may call, by name; nothing else is offered to it. */
 export const TOOL_NAMES = ["look", "tap", "back", "type", "done"] as const;
 
 const MAX_TEXT_LENGTH = 500;
+/** How a reason to stop early starts: the agent can't go on, say because sign-in is needed or what's left is risky. */
+export const BLOCKED = "blocked:";
 const NO_INPUT = z.strictObject({});
 const tapInput = z.strictObject({
   element: z
@@ -62,14 +64,16 @@ export function registerTools(server: McpServer, exploration: Exploration): void
   server.registerTool(
     "done",
     {
-      description:
-        "Ends exploring. Call it when you have seen what you can, or when told exploring has stopped.",
+      description: `Ends exploring once nothing is untried or exploring has stopped. To end sooner, the reason must start "${BLOCKED}".`,
       inputSchema: z.strictObject({ reason: z.string().min(1).max(MAX_TEXT_LENGTH) }),
     },
-    ({ reason }) => {
-      exploration.finish({ kind: "done", reason });
-      return text("Exploring is over. Thank you; stop now.");
-    },
+    ({ reason }) =>
+      answerText(async () => {
+        const refusal = doneRefusal(reason, await exploration.look(), exploration.untriedLeft);
+        if (refusal !== undefined) return refusal;
+        exploration.finish({ kind: "done", reason });
+        return "Exploring is over. Thank you; stop now.";
+      }),
   );
 }
 
@@ -80,27 +84,51 @@ function tapTarget({ element, x, y }: z.infer<typeof tapInput>): TapTarget {
   throw new Error("Pass either element, or both x and y.");
 }
 
-async function answer(step: () => Promise<Sighting>): Promise<CallToolResult> {
+const answer = (step: () => Promise<Sighting>) => answerText(async () => describeSighting(await step()));
+
+async function answerText(step: () => Promise<string>): Promise<CallToolResult> {
   try {
-    return text(describeSighting(await step()));
+    return text(await step());
   } catch (error) {
     return { ...text(error instanceof Error ? error.message : String(error)), isError: true };
   }
 }
 
+/**
+ * Why the agent may not stop yet: elements are untried, exploring hasn't stopped, and the reason doesn't say it is
+ * blocked. Undefined when it may stop.
+ */
+export function doneRefusal(
+  reason: string,
+  now: Sighting,
+  { elements, screens }: UntriedLeft,
+): string | undefined {
+  if (now.stop !== undefined || elements === 0 || reason.toLowerCase().startsWith(BLOCKED)) return undefined;
+  return [
+    `Not done: ${elements} elements on ${screens} screens are untried, and there is time left.`,
+    toDo(now),
+    `Keep exploring. If you can't go on, call done with a reason starting "${BLOCKED}", such as "${BLOCKED} needs sign-in" or "${BLOCKED} only risky elements are left".`,
+  ].join("\n");
+}
+
 /** The screen as the agent reads it: which screen, what is left to try and where, and its elements. */
-export function describeSighting({ screen, isNew, elements, elsewhere, stop }: Sighting): string {
+export function describeSighting(sighting: Sighting): string {
+  const { screen, view, elements, stop } = sighting;
+  const where = `${screen.id} "${screen.name}"`;
   const lines = [
-    `Screen ${screen.id} "${screen.name}" (${isNew ? "new" : "seen before"}).`,
-    toDo(screen, elsewhere),
+    view === "overlay" ? `A menu open over screen ${where}.` : `Screen ${where} (${view}).`,
+    toDo(sighting),
   ];
   if (stop !== undefined) lines.push(`Exploring has stopped: ${describeStop(stop)} Call done now.`);
   lines.push(SCREEN_NOTE, formatScreen(elements));
   return lines.join("\n");
 }
 
-function toDo(screen: Screen, elsewhere: Sighting["elsewhere"]): string {
-  const names = untried(screen.tappables).map((tappable) => JSON.stringify(tappable.name));
+/** What is left to try in view, else the way to the nearest screen with something left. */
+function toDo({ tappables, elsewhere }: Pick<Sighting, "tappables" | "elsewhere">): string {
+  const names = untried(tappables).map(({ action, name }) =>
+    action === "type" ? `type into ${JSON.stringify(name)}` : JSON.stringify(name),
+  );
   if (names.length > 0) return `Untried here: ${names.join(", ")}.`;
   if (elsewhere === undefined)
     return "Nothing untried here, and no known way to more: go back toward the start.";
