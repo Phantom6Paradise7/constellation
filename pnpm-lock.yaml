@@ -32,15 +32,15 @@ importers:
       '@codual/constellation-explore':
         specifier: workspace:*
         version: link:../../packages/explore
-      '@codual/constellation-runner':
-        specifier: workspace:*
-        version: link:../../packages/runner
       '@codual/constellation-server':
         specifier: workspace:*
         version: link:../../packages/server
       '@codual/constellation-web':
         specifier: workspace:*
         version: link:../web
+      '@codual/runner':
+        specifier: workspace:*
+        version: link:../../packages/runner
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -125,7 +125,7 @@ importers:
       '@codual/constellation-core':
         specifier: workspace:*
         version: link:../core
-      '@codual/constellation-runner':
+      '@codual/runner':
         specifier: workspace:*
         version: link:../runner
       '@modelcontextprotocol/sdk':

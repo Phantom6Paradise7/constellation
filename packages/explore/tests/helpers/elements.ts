@@ -1,4 +1,4 @@
-import type { ScreenElement } from "@codual/constellation-runner";
+import type { ScreenElement } from "@codual/runner";
 
 export interface ElementOptions {
   id?: string;

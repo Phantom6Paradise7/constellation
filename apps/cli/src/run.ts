@@ -1,6 +1,7 @@
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { formatScreen, openApp, SIMULATOR_NAME } from "@codual/constellation-runner";
+import { formatScreen } from "@codual/runner";
+import { runner } from "./runner.js";
 
 /** `constellation run`: opens the app in the folder on Constellation's simulator and prints what is on screen. */
 export async function run(args: readonly string[]): Promise<void> {
@@ -15,8 +16,8 @@ export async function run(args: readonly string[]): Promise<void> {
   process.on("SIGINT", interrupt);
   process.on("SIGTERM", interrupt);
   try {
-    process.stdout.write(`Building the app and opening it on ${SIMULATOR_NAME}…\n`);
-    const running = await openApp(folder, { signal: stop.signal });
+    process.stdout.write(`Building the app and opening it on ${runner.simulatorName}…\n`);
+    const running = await runner.openApp(folder, { signal: stop.signal });
     try {
       process.stdout.write(`Opened ${running.bundleId} (scheme ${running.app.scheme}).\n\n`);
       process.stdout.write(`${formatScreen(await running.describeScreen())}\n\n`);

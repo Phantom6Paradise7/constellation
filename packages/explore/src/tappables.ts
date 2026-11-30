@@ -1,5 +1,5 @@
 import type { Tappable } from "@codual/constellation-core";
-import { allElements, elementName, type Point, type ScreenElement } from "@codual/constellation-runner";
+import { allElements, elementName, type Point, type ScreenElement } from "@codual/runner";
 import { barContents, isSheetGrabber, pathTo } from "./elements.js";
 import { ignoringNumbers } from "./fingerprint.js";
 

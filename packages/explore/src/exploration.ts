@@ -15,7 +15,7 @@ import {
   type Point,
   type RunningApp,
   type ScreenElement,
-} from "@codual/constellation-runner";
+} from "@codual/runner";
 import { asksToSignIn, backButton, screenSize, sheetGrabber } from "./elements.js";
 import { ignoringNumbers, namesFromLinks, screenFingerprint, screenName, UNTITLED } from "./fingerprint.js";
 import { type Frontier, nearestFrontier, nothingUntried } from "./frontier.js";

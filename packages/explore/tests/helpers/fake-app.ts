@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { ScreenElement } from "@codual/constellation-runner";
+import type { ScreenElement } from "@codual/runner";
 import sharp from "sharp";
 import { afterEach } from "vitest";
 import type { ExploredApp } from "../../src/exploration.js";

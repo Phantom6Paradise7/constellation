@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { RunningApp } from "@codual/constellation-runner";
+import type { RunningApp } from "@codual/runner";
 import sharp from "sharp";
 
 const IMAGES_FOLDER = "images";

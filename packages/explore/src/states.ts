@@ -1,5 +1,5 @@
 import type { Screen, ScreenState, StateKind, Tappable } from "@codual/constellation-core";
-import { allElements, type ScreenElement } from "@codual/constellation-runner";
+import { allElements, type ScreenElement } from "@codual/runner";
 import { isListItem, isReadableText, outsideLists } from "./elements.js";
 import { markTried, withNewTappables } from "./tappables.js";
 

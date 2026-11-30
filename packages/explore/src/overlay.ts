@@ -1,4 +1,4 @@
-import { allElements, elementName, type ScreenElement } from "@codual/constellation-runner";
+import { allElements, elementName, type ScreenElement } from "@codual/runner";
 import { isReadableText, pathTo, screenSize } from "./elements.js";
 import { ignoringNumbers, isControl, screenTitle } from "./fingerprint.js";
 

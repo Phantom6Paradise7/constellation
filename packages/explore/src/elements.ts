@@ -1,4 +1,4 @@
-import { allElements, type ScreenElement } from "@codual/constellation-runner";
+import { allElements, type ScreenElement } from "@codual/runner";
 
 /** A back button sits in the leading part of the navigation bar. */
 const LEADING_SHARE = 1 / 3;

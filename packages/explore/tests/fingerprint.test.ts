@@ -1,5 +1,5 @@
 import type { Link } from "@codual/constellation-core";
-import type { ScreenElement } from "@codual/constellation-runner";
+import type { ScreenElement } from "@codual/runner";
 import { describe, expect, it } from "vitest";
 import { namesFromLinks, screenFingerprint, screenName, screenSkeleton } from "../src/fingerprint.js";
 import { element } from "./helpers/elements.js";

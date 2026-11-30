@@ -7,6 +7,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `@codual/runner` 0.1.0, published for Codual's other tools too: `createRunner({ name })` builds an iOS app and
+  runs it on that tool's own simulator, with a lock so one run holds it at a time. It launches the app with its
+  printed output passed on line by line, reads the screen, taps, swipes, types and takes settled screenshots
+  through a UI-test helper that ships inside the package, and stops every tool it starts when its process ends,
+  even when killed.
 - `@codual/constellation-core`: the map file format (`mapSchema`), with `parseMap` and `serializeMap`, which writes
   the same bytes for the same map.
 - `@codual/constellation`: the `constellation` command, with `--help` and `--version`.

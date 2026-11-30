@@ -1,4 +1,4 @@
-import type { ScreenElement } from "@codual/constellation-runner";
+import type { ScreenElement } from "@codual/runner";
 import { describe, expect, it } from "vitest";
 import { appContent, sheetGrabber } from "../src/elements.js";
 import { screenFingerprint } from "../src/fingerprint.js";

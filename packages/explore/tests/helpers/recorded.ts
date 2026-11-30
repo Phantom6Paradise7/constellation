@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
-import type { ScreenElement } from "@codual/constellation-runner";
+import type { ScreenElement } from "@codual/runner";
 import { z } from "zod";
 import { appContent } from "../../src/elements.js";
 import type { ExploredApp } from "../../src/exploration.js";

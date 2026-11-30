@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Link } from "@codual/constellation-core";
-import { allElements, type ScreenElement } from "@codual/constellation-runner";
+import { allElements, type ScreenElement } from "@codual/runner";
 import { backButton, barContents, HAS_DIGIT, isReadableText, outsideLists } from "./elements.js";
 
 const FINGERPRINT_LENGTH = 12;

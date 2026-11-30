@@ -1,4 +1,4 @@
-import { findElement } from "@codual/constellation-runner";
+import { findElement } from "@codual/runner";
 import { describe, expect, it } from "vitest";
 import {
   controlAround,

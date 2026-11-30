@@ -1,5 +1,5 @@
 import { setTimeout as delay } from "node:timers/promises";
-import type { ScreenElement } from "@codual/constellation-runner";
+import type { ScreenElement } from "@codual/runner";
 import { appContent } from "./elements.js";
 import { screenFingerprint } from "./fingerprint.js";
 import { readContent } from "./states.js";

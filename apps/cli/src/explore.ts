@@ -9,8 +9,8 @@ import {
   FOCUSES,
   formatSummary,
 } from "@codual/constellation-explore";
-import { openApp, SIMULATOR_NAME } from "@codual/constellation-runner";
 import { z } from "zod";
+import { runner } from "./runner.js";
 
 const optionsSchema = z.object({
   minutes: z.coerce.number().positive().max(240),
@@ -41,8 +41,8 @@ export async function explore(args: readonly string[]): Promise<void> {
   process.on("SIGINT", interrupt);
   process.on("SIGTERM", interrupt);
   try {
-    process.stdout.write(`Building the app and opening it on ${SIMULATOR_NAME}…\n`);
-    const running = await openApp(folder, { signal: stop.signal });
+    process.stdout.write(`Building the app and opening it on ${runner.simulatorName}…\n`);
+    const running = await runner.openApp(folder, { signal: stop.signal });
     try {
       process.stdout.write(`Exploring with ${agent} for up to ${minutes} min…\n`);
       const result = await exploreApp({
@@ -58,7 +58,7 @@ export async function explore(args: readonly string[]): Promise<void> {
       await checkCode(folder, mapFolder);
       if (result.stop.kind === "sign-in") {
         process.stdout.write(
-          `Sign in once in the app on ${SIMULATOR_NAME} (open it in Simulator), then explore again.\n`,
+          `Sign in once in the app on ${runner.simulatorName} (open it in Simulator), then explore again.\n`,
         );
       }
       if (result.agentError !== undefined) throw new Error(result.agentError);
