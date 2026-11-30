@@ -8,10 +8,14 @@ const ENVIRONMENT = {
   CONSTELLATION_AUTH_TOKEN: "token-abc",
 };
 
-async function projectWith(config: unknown): Promise<string> {
+async function projectWithText(text: string): Promise<string> {
   const folder = await tempFolder();
-  await writeFile(path.join(folder, CONFIG_FILE), JSON.stringify(config));
+  await writeFile(path.join(folder, CONFIG_FILE), text);
   return folder;
+}
+
+async function projectWith(config: unknown): Promise<string> {
+  return projectWithText(JSON.stringify(config));
 }
 
 describe("readLogin", () => {
@@ -44,5 +48,39 @@ describe("readLogin", () => {
     await expect(readLogin(folder, ENVIRONMENT)).rejects.toThrow(
       "MISSING_TOKEN isn't set in the environment.",
     );
+  });
+
+  it("refuses a config that isn't JSON, without quoting it", async () => {
+    const folder = await projectWithText('{"token":hunter2-literal}');
+    const refusal = readLogin(folder, ENVIRONMENT);
+    await expect(refusal).rejects.toThrow(`${CONFIG_FILE} isn't valid JSON`);
+    await expect(refusal).rejects.not.toThrow(/hunter2/);
+  });
+
+  it("names the line of a JSON mistake", async () => {
+    const folder = await projectWithText('{\n  "login": {},\n}');
+    await expect(readLogin(folder, ENVIRONMENT)).rejects.toThrow(`${CONFIG_FILE} isn't valid JSON (line 3).`);
+  });
+
+  it("names the field of a schema mistake, never the keys or values written", async () => {
+    const folder = await projectWith({
+      login: { hunter2: "secret", environment: { "hunter2-key": "secret" }, token: 7 },
+    });
+    const refusal = readLogin(folder, ENVIRONMENT);
+    await expect(refusal).rejects.toThrow(/- login: has a field it doesn't know/);
+    await expect(refusal).rejects.toThrow(/- login\.environment: has a variable name that isn't valid/);
+    await expect(refusal).rejects.toThrow(/- login\.token: /);
+    await expect(refusal).rejects.not.toThrow(/hunter2|secret/);
+  });
+
+  it("refuses the token variable set as a literal in the environment", async () => {
+    const folder = await projectWith({
+      login: { environment: { CONSTELLATION_AUTH_TOKEN: "hunter2-literal" } },
+    });
+    const refusal = readLogin(folder, ENVIRONMENT);
+    await expect(refusal).rejects.toThrow(
+      /login\.environment: Don't set CONSTELLATION_AUTH_TOKEN here: write token: "env:NAME"/,
+    );
+    await expect(refusal).rejects.not.toThrow(/hunter2/);
   });
 });
