@@ -21,6 +21,52 @@ The map is a plain JSON file, written the same way every time, so it diffs clean
 - `apps/web`: the map page in your browser.
 - `apps/cli`: the `constellation` command.
 
+## Signing in
+
+Exploring gets past your app's sign-in in one of these ways:
+
+1. **Test mode.** Launch arguments or environment variables that make your app skip signing in.
+2. **Your last session.** New builds install over the app on Constellation's simulator, so a session your app
+   keeps (in Keychain or user defaults) stays signed in from one run to the next.
+3. **A token** your app reads at launch, in debug builds only.
+
+Set it up in `constellation.json` beside your project:
+
+```json
+{
+  "login": {
+    "launchArguments": ["-skipSignIn", "YES"],
+    "environment": { "UI_TEST_MODE": "1" },
+    "token": "env:CONSTELLATION_AUTH_TOKEN"
+  }
+}
+```
+
+Every field is optional. The token is read from the environment only; a token written in the file is refused.
+
+With `token`, your app is launched with the environment variable `CONSTELLATION_AUTH_TOKEN`. Read it in debug
+builds only, so it is compiled out of release builds:
+
+```swift
+// SwiftUI
+#if DEBUG
+if let token = ProcessInfo.processInfo.environment["CONSTELLATION_AUTH_TOKEN"] { Session.shared.signIn(token: token) }
+#endif
+```
+
+```kotlin
+// Compose, once Constellation runs Android apps: read the launch intent's extra of the same name.
+if (BuildConfig.DEBUG) {
+    intent.getStringExtra("CONSTELLATION_AUTH_TOKEN")?.let { session.signIn(token = it) }
+}
+```
+
+```js
+// React Native: in AppDelegate, inside `#if DEBUG`, pass it on as a prop:
+//   self.initialProps = ["authToken": ProcessInfo.processInfo.environment["CONSTELLATION_AUTH_TOKEN"] ?? ""]
+if (__DEV__ && props.authToken) session.signIn(props.authToken);
+```
+
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

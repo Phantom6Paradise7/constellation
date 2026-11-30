@@ -8,6 +8,7 @@ import {
   explore as exploreApp,
   FOCUSES,
   formatSummary,
+  readLogin,
 } from "@codual/constellation-explore";
 import { z } from "zod";
 import { runner } from "./runner.js";
@@ -36,13 +37,14 @@ export async function explore(args: readonly string[]): Promise<void> {
   const { minutes, focus, agent } = optionsSchema.parse(values);
   const folder = path.resolve(positionals[0] ?? ".");
   const mapFolder = path.resolve(values.out ?? path.join(folder, MAP_FOLDER));
+  const { launch } = await readLogin(folder, process.env);
   const stop = new AbortController();
   const interrupt = () => stop.abort(new Error("Stopped."));
   process.on("SIGINT", interrupt);
   process.on("SIGTERM", interrupt);
   try {
     process.stdout.write(`Building the app and opening it on ${runner.simulatorName}…\n`);
-    const running = await runner.openApp(folder, { signal: stop.signal });
+    const running = await runner.openApp(folder, { signal: stop.signal, launch });
     try {
       process.stdout.write(`Exploring with ${agent} for up to ${minutes} min…\n`);
       const result = await exploreApp({

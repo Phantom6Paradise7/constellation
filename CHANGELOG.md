@@ -22,3 +22,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - `constellation check`, also run at the end of `constellation explore`: ties the map to the app's SwiftUI code,
   giving each screen its view and each link the line that opens it, and lists the screens not reached yet. Map
   version 4; older maps still read.
+- `constellation explore` reads `constellation.json` beside the project: launch arguments and environment variables
+  for the app's test mode, and an optional token from the environment, passed to the app as
+  `CONSTELLATION_AUTH_TOKEN`.
+- `@codual/runner` 0.2.0 (unreleased): `openApp(folder, { launch: { arguments, environment } })` launches the app
+  with arguments and environment variables; installs keep the app already there, and what it stored.
