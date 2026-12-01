@@ -11,7 +11,7 @@ import {
   readLogin,
 } from "@codual/constellation-explore";
 import { z } from "zod";
-import { runner } from "./runner.js";
+import { runnerFor } from "./runner.js";
 
 const optionsSchema = z.object({
   minutes: z.coerce.number().positive().max(240),
@@ -37,7 +37,8 @@ export async function explore(args: readonly string[]): Promise<void> {
   const { minutes, focus, agent } = optionsSchema.parse(values);
   const folder = path.resolve(positionals[0] ?? ".");
   const mapFolder = path.resolve(values.out ?? path.join(folder, MAP_FOLDER));
-  const { launch } = await readLogin(folder, process.env);
+  const { launch, secretVariables } = await readLogin(folder, process.env);
+  const runner = runnerFor(secretVariables);
   const stop = new AbortController();
   const interrupt = () => stop.abort(new Error("Stopped."));
   process.on("SIGINT", interrupt);

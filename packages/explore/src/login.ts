@@ -34,21 +34,35 @@ type LoginConfig = z.infer<typeof loginSchema>;
 /** How exploring signs in to the app, with the secrets read from the environment. */
 export interface Login {
   launch: LaunchOptions;
+  /** The variables that hold sign-in secrets: the app's token, and any the project's config file reads. */
+  secretVariables: readonly string[];
 }
 
-export const NO_LOGIN: Login = { launch: {} };
+export const NO_LOGIN: Login = { launch: {}, secretVariables: [TOKEN_VARIABLE] };
 
 /** The login set up in the project's config file; none when there is no file. */
 export async function readLogin(projectFolder: string, environment: NodeJS.ProcessEnv): Promise<Login> {
+  return resolveLogin(await readConfig(projectFolder), environment);
+}
+
+/** The login's secret variables, whether or not they are set. */
+export async function readSecretVariables(projectFolder: string): Promise<readonly string[]> {
+  return secretVariables(await readConfig(projectFolder));
+}
+
+const secretVariables = (config: LoginConfig | undefined) =>
+  config?.token === undefined ? [TOKEN_VARIABLE] : [TOKEN_VARIABLE, referencedName(config.token)];
+
+async function readConfig(projectFolder: string): Promise<LoginConfig | undefined> {
   const file = path.join(projectFolder, CONFIG_FILE);
   const text = await readFile(file, "utf8").catch((error: unknown) => {
     if (error instanceof Error && "code" in error && error.code === "ENOENT") return undefined;
     throw error;
   });
-  if (text === undefined) return NO_LOGIN;
+  if (text === undefined) return undefined;
   const parsed = configSchema.safeParse(parseJson(text));
   if (!parsed.success) throw new Error(`${CONFIG_FILE} isn't valid:\n${describeIssues(parsed.error)}`);
-  return resolveLogin(parsed.data.login, environment);
+  return parsed.data.login;
 }
 
 // Parse and schema errors can quote the config, and the config may hold a secret: name places, never content.
@@ -85,12 +99,16 @@ export function resolveLogin(config: LoginConfig | undefined, environment: NodeJ
       arguments: config.launchArguments ?? [],
       environment: { ...config.environment, ...(token === undefined ? {} : { [TOKEN_VARIABLE]: token }) },
     },
+    secretVariables: secretVariables(config),
   };
 }
 
+/** The NAME in `env:NAME`. */
+const referencedName = (reference: string) => ENV_REFERENCE.exec(reference)?.[1] ?? reference;
+
 /** The value of the variable `env:NAME` names; the error names the variable only. */
 function readVariable(reference: string, environment: NodeJS.ProcessEnv): string {
-  const name = ENV_REFERENCE.exec(reference)?.[1] ?? reference;
+  const name = referencedName(reference);
   const value = environment[name];
   if (value === undefined || value === "") throw new Error(`${name} isn't set in the environment.`);
   return value;

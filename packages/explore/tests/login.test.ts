@@ -1,7 +1,7 @@
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { CONFIG_FILE, NO_LOGIN, readLogin } from "../src/login.js";
+import { CONFIG_FILE, readLogin, readSecretVariables } from "../src/login.js";
 import { tempFolder } from "./helpers/fake-app.js";
 
 const ENVIRONMENT = {
@@ -20,7 +20,10 @@ async function projectWith(config: unknown): Promise<string> {
 
 describe("readLogin", () => {
   it("has no login without a config file", async () => {
-    expect(await readLogin(await tempFolder(), ENVIRONMENT)).toEqual(NO_LOGIN);
+    expect(await readLogin(await tempFolder(), ENVIRONMENT)).toEqual({
+      launch: {},
+      secretVariables: ["CONSTELLATION_AUTH_TOKEN"],
+    });
   });
 
   it("launches with the test mode, and passes a token as CONSTELLATION_AUTH_TOKEN", async () => {
@@ -82,5 +85,13 @@ describe("readLogin", () => {
       /login\.environment: Don't set CONSTELLATION_AUTH_TOKEN here: write token: "env:NAME"/,
     );
     await expect(refusal).rejects.not.toThrow(/hunter2/);
+  });
+});
+
+describe("readSecretVariables", () => {
+  it("names the app's token variable and the one the config reads, whether or not they are set", async () => {
+    expect(await readSecretVariables(await tempFolder())).toEqual(["CONSTELLATION_AUTH_TOKEN"]);
+    const folder = await projectWith({ login: { token: "env:MY_TOKEN" } });
+    expect(await readSecretVariables(folder)).toEqual(["CONSTELLATION_AUTH_TOKEN", "MY_TOKEN"]);
   });
 });

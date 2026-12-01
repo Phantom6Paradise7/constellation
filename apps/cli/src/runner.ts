@@ -1,7 +1,10 @@
-import { createRunner } from "@codual/runner";
+import { createRunner, type Runner } from "@codual/runner";
 
 /** Constellation's own simulator and cache; CONSTELLATION_CACHE_DIR moves the cache. */
-export const runner = createRunner({
-  name: "Constellation",
-  cacheDir: process.env.CONSTELLATION_CACHE_DIR || undefined,
-});
+export function runnerFor(secretVariables: readonly string[]): Runner {
+  return createRunner({
+    name: "Constellation",
+    cacheDir: process.env.CONSTELLATION_CACHE_DIR || undefined,
+    secretVariables,
+  });
+}

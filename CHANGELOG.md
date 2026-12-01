@@ -24,6 +24,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
   version 4; older maps still read.
 - `constellation explore` reads `constellation.json` beside the project: launch arguments and environment variables
   for the app's test mode, and an optional token from the environment, passed to the app as
-  `CONSTELLATION_AUTH_TOKEN`.
+  `CONSTELLATION_AUTH_TOKEN`. `constellation run` stops when that file isn't valid, since it names the secrets to keep
+  out of the build.
 - `@codual/runner` 0.2.0 (unreleased): `openApp(folder, { launch: { arguments, environment } })` launches the app
   with arguments and environment variables; installs keep the app already there, and what it stored.
+  Xcode no longer saves the terminal's environment when the UI-test helper is built or run, nor the variables named
+  in `createRunner({ secretVariables })` when an app is built. Other variables are still saved when an app is built.
+  Older versions may have saved any of them: deleting the runner's whole cache folder while nothing is running clears
+  them, and the next builds start fresh.

@@ -1,7 +1,8 @@
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { readSecretVariables } from "@codual/constellation-explore";
 import { formatScreen } from "@codual/runner";
-import { runner } from "./runner.js";
+import { runnerFor } from "./runner.js";
 
 /** `constellation run`: opens the app in the folder on Constellation's simulator and prints what is on screen. */
 export async function run(args: readonly string[]): Promise<void> {
@@ -11,6 +12,7 @@ export async function run(args: readonly string[]): Promise<void> {
     options: { screenshot: { type: "string" } },
   });
   const folder = path.resolve(positionals[0] ?? ".");
+  const runner = runnerFor(await readSecretVariables(folder));
   const stop = new AbortController();
   const interrupt = () => stop.abort(new Error("Stopped."));
   process.on("SIGINT", interrupt);

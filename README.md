@@ -44,6 +44,10 @@ Set it up in `constellation.json` beside your project:
 
 Every field is optional. The token is read from the environment only; a token written in the file is refused.
 
+Xcode saves the environment your app is built with, so Constellation builds it without `CONSTELLATION_AUTH_TOKEN`
+and the variable `token` names. Any other secret in your terminal is still saved, in
+`~/Library/Caches/codual-constellation`, when your app is built.
+
 With `token`, your app is launched with the environment variable `CONSTELLATION_AUTH_TOKEN`. Read it in debug
 builds only, so it is compiled out of release builds:
 
