@@ -27,7 +27,7 @@ Constellation never types a password. When exploring reaches a screen with a pas
 you in the terminal:
 
 ```text
-Sign in on the simulator, then press Enter. Press S to skip this screen.
+Sign in on the simulator. When you're fully signed in, press Enter. Press S to skip this screen.
 ```
 
 Nothing on screen is read or captured until you answer. After Enter, exploring carries on from the screen you

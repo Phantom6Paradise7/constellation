@@ -29,7 +29,8 @@ describe("terminalPerson", () => {
   it("asks the person to sign in on the simulator, and asks again on anything else", async () => {
     const { person, shown } = terminal(["q", "s"]);
     expect(await person.signIn(NEVER)).toBe("skip");
-    const prompt = "\nSign in on the simulator, then press Enter. Press S to skip this screen. ";
+    const prompt =
+      "\nSign in on the simulator. When you're fully signed in, press Enter. Press S to skip this screen. ";
     expect(shown()).toBe(prompt.repeat(2));
   });
 

@@ -2,7 +2,8 @@ import { createInterface } from "node:readline/promises";
 import type { Readable, Writable } from "node:stream";
 import type { Person, SignInAnswer } from "@codual/constellation-explore";
 
-export const SIGN_IN_PROMPT = "\nSign in on the simulator, then press Enter. Press S to skip this screen. ";
+export const SIGN_IN_PROMPT =
+  "\nSign in on the simulator. When you're fully signed in, press Enter. Press S to skip this screen. ";
 const ANSWERS: ReadonlyMap<string, SignInAnswer> = new Map([
   ["", "signed-in"],
   ["s", "skip"],
