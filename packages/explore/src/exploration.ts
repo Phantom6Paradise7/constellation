@@ -22,6 +22,7 @@ import { type Frontier, nearestFrontier, nothingUntried } from "./frontier.js";
 import { captureImage } from "./images.js";
 import { LAUNCH_SCREEN, LAUNCH_TRIGGER } from "./launch-names.js";
 import { isOverlay, overlayKey } from "./overlay.js";
+import type { Person } from "./person.js";
 import { type SettleTiming, settledScreen } from "./settled-screen.js";
 import {
   everyTappable,
@@ -84,6 +85,8 @@ export interface ExplorationOptions {
   previous?: ConstellationMap | undefined;
   now?: () => Date;
   settle?: SettleTiming;
+  /** Who signs in and answers the agent's questions; without one, exploring stops at a password field. */
+  person?: Person | undefined;
 }
 
 interface Step {
@@ -97,6 +100,10 @@ interface Step {
 // Where a sheet without a handle is dragged down to dismiss it, as shares of the screen's height.
 const DISMISS_FROM = 0.6;
 const DISMISS_TO = 0.95;
+/** Return or tab followed by more text: the rest could land in a field the next screen focuses, such as a password. */
+const TEXT_AFTER_FIELD_HOP = /[\n\r\t][\s\S]/;
+/** The link from a sign-in screen to the screen the person reached by signing in. */
+const SIGNED_IN: Pick<Step, "trigger" | "kind"> = { trigger: "Sign in yourself", kind: "other" };
 
 /**
  * One run's record of the app: every screen seen, what has been tried on each, and every action that led from one
@@ -115,6 +122,10 @@ export class Exploration {
   private focusedField: string | undefined;
   /** Screens seen with list items, whose looks without any are their empty state. */
   private readonly screensWithItems = new Set<string>();
+  /** Sign-in screens left to the person, signed in or skipped: nothing on them is tried or asked about again. */
+  private readonly leftToPerson = new Set<string>();
+  /** Aborted once exploring stops, so a question left waiting for the person ends too. */
+  private readonly stopping = new AbortController();
 
   constructor(private readonly options: ExplorationOptions) {
     this.stopped = new Promise((resolve) => {
@@ -132,9 +143,21 @@ export class Exploration {
     return this.inTurn(() => this.observe());
   }
 
+  /** The first look, with `atFirstScreen` run on the first screen before getting past a password field. */
+  firstLook(atFirstScreen: () => Promise<void>): Promise<Sighting> {
+    return this.inTurn(async () => {
+      const first = await this.record();
+      await atFirstScreen();
+      return this.passSignIn(first);
+    });
+  }
+
   /** Taps an element or a point; refuses a risky element, however it is reached. */
   tap(target: TapTarget): Promise<Sighting> {
-    return this.act(({ elements }) => {
+    return this.act(({ screen, elements }) => {
+      if (this.leftToPerson.has(screen.id)) {
+        throw new Error("This sign-in screen is left to the person. Go back to explore elsewhere.");
+      }
       if (!("element" in target))
         return this.tapStep(elements, target, tappableAt(elements, target), "other");
       const element = findElement(elements, target.element);
@@ -156,13 +179,35 @@ export class Exploration {
     });
   }
 
+  /** Types into the focused field; never on a screen with a password field, nor past a return or tab. */
   type(text: string): Promise<Sighting> {
+    if (TEXT_AFTER_FIELD_HOP.test(text)) {
+      return Promise.reject(
+        new Error(
+          "Type one field at a time: nothing may follow a return or tab, since it could go into another field.",
+        ),
+      );
+    }
     return this.act(() => ({
       trigger: ignoringNumbers(`Type ${JSON.stringify(text)}`),
       kind: "other",
       tappable: this.focusedField,
-      perform: () => this.options.app.typeText(text),
+      perform: async () => {
+        // Read live: the app may have moved to a sign-in screen since the last look.
+        if (asksToSignIn(await this.options.app.describeScreen())) {
+          throw new Error("This screen has a password field, and Constellation never types on it.");
+        }
+        await this.options.app.typeText(text);
+      },
     }));
+  }
+
+  /** Asks the person one question from the agent, in turn with every step. */
+  ask(question: string): Promise<string> {
+    return this.inTurn(() => {
+      if (this.options.person === undefined) throw new Error("No one is at a terminal to answer.");
+      return this.options.person.ask(question, this.stopping.signal);
+    });
   }
 
   /** Ends exploring; the first reason given is the one that stands. */
@@ -170,6 +215,7 @@ export class Exploration {
     if (this.stop !== undefined) return;
     this.stop = stop;
     this.announceStop(stop);
+    this.stopping.abort();
   }
 
   get actions(): number {
@@ -232,8 +278,7 @@ export class Exploration {
       await step.perform();
       this.progress.actions += 1;
       if (step.tappable !== undefined) this.markTried(before, step.tappable);
-      const after = await this.observe();
-      if (after.screen.id !== before.screen.id) this.recordLink(before.screen.id, after.screen.id, step);
+      const after = await this.passSignIn(await this.recordFrom(before, step));
       this.progress.actionsWithoutNewScreen =
         after.view === "new" ? 0 : this.progress.actionsWithoutNewScreen + 1;
       const overBudget = budgetStop(this.progress, this.options.budget);
@@ -244,11 +289,54 @@ export class Exploration {
     });
   }
 
+  /** Records what is on screen, getting past a password field first. */
+  private async observe(): Promise<Sighting> {
+    return this.passSignIn(await this.record());
+  }
+
+  /** At a password field, waits for the person to sign in; elsewhere, the sighting as it is. */
+  private async passSignIn(sighting: Sighting): Promise<Sighting> {
+    const waits = this.stop === undefined && !this.leftToPerson.has(sighting.screen.id);
+    return waits && asksToSignIn(sighting.elements) ? this.waitForSignIn(sighting) : sighting;
+  }
+
+  /**
+   * Hands the app to the person, who signs in on the simulator. Nothing on screen is read or captured until they
+   * answer: then exploring carries on from the screen they reached, skips this one, or stops.
+   */
+  private async waitForSignIn(atSignIn: Sighting): Promise<Sighting> {
+    const { person } = this.options;
+    if (person === undefined) {
+      this.finish({ kind: "sign-in" });
+    } else {
+      const answer = await person.signIn(this.stopping.signal);
+      if (answer === "signed-in") return this.afterSignIn(atSignIn);
+      if (answer === "skip") this.leftToPerson.add(atSignIn.screen.id);
+      else this.finish({ kind: "interrupted" });
+    }
+    this.current = this.sighting(atSignIn.screen, { ...atSignIn, tappables: this.inView(atSignIn) });
+    return this.current;
+  }
+
+  /** Carries on from the screen the person reached; one still asking for a password is asked about again. */
+  private async afterSignIn(atSignIn: Sighting): Promise<Sighting> {
+    const arrived = await this.recordFrom(atSignIn, SIGNED_IN);
+    if (arrived.screen.id !== atSignIn.screen.id) this.leftToPerson.add(atSignIn.screen.id);
+    return this.passSignIn(arrived);
+  }
+
+  /** Records the screen a step led to, and the link to it when it is another screen. */
+  private async recordFrom(before: Sighting, step: Pick<Step, "trigger" | "kind">): Promise<Sighting> {
+    const arrived = await this.record();
+    if (arrived.screen.id !== before.screen.id) this.recordLink(before.screen.id, arrived.screen.id, step);
+    return arrived;
+  }
+
   /**
    * Records what is on screen: its state (screenshotted once) and what can be tried on it. An overlay's elements stay
    * with the overlay's state, apart from the screen beneath.
    */
-  private async observe(): Promise<Sighting> {
+  private async record(): Promise<Sighting> {
     const elements = await settledScreen(() => this.options.app.describeScreen(), this.options.settle);
     const { id, view, state } = this.place(elements);
     const known = this.screens.get(id) ?? { id, name: UNTITLED, states: [], tappables: [] };
@@ -266,10 +354,18 @@ export class Exploration {
         ? { ...screen, states: withOverlayTappables(added, state.key, elements) }
         : { ...screen, states: added, tappables: withNewTappables(screen.tappables, elements) };
     this.screens.set(id, recorded);
-    if (asksToSignIn(elements)) this.finish({ kind: "sign-in" });
     const tappables = view === "overlay" ? overlayTappables(recorded.states, state.key) : recorded.tappables;
-    this.current = this.sighting(recorded, { view, elements, tappables });
+    this.current = this.sighting(recorded, {
+      view,
+      elements,
+      tappables: this.inView({ screen: recorded, tappables }),
+    });
     return this.current;
+  }
+
+  /** What can be tried in view: nothing on a screen left to the person. */
+  private inView({ screen, tappables }: Pick<Sighting, "screen" | "tappables">): Tappable[] {
+    return this.leftToPerson.has(screen.id) ? [] : tappables;
   }
 
   /** Where the sighting belongs: a menu over the screen before it is that screen's overlay; else its own screen. */
@@ -320,9 +416,10 @@ export class Exploration {
     );
   }
 
-  /** Everything that can be tried on each screen, its overlays' elements included. */
+  /** Everything that can be tried on each screen, its overlays' elements included; screens left to the person aren't. */
   private tappablesByScreen() {
-    return new Map([...this.screens.values()].map((screen) => [screen.id, everyTappable(screen)]));
+    const screens = [...this.screens.values()].filter((screen) => !this.leftToPerson.has(screen.id));
+    return new Map(screens.map((screen) => [screen.id, everyTappable(screen)]));
   }
 
   private tapStep(
@@ -353,7 +450,7 @@ export class Exploration {
     };
   }
 
-  private recordLink(from: string, to: string, { trigger, kind }: Step): void {
+  private recordLink(from: string, to: string, { trigger, kind }: Pick<Step, "trigger" | "kind">): void {
     const key = linkKey(from, to, trigger);
     if (!this.links.has(key)) this.links.set(key, { from, to, trigger, kind, confirmed: true });
   }

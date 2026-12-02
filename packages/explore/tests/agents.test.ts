@@ -93,7 +93,7 @@ describe("codex", () => {
 
   it("replaces the user's MCP servers with Constellation's, keeping the token out of the arguments", () => {
     expect(command.args).toContain(
-      'mcp_servers={constellation={url="http://127.0.0.1:4321/mcp",bearer_token_env_var="CONSTELLATION_MCP_TOKEN"}}',
+      'mcp_servers={constellation={url="http://127.0.0.1:4321/mcp",bearer_token_env_var="CONSTELLATION_MCP_TOKEN",tool_timeout_sec=3600}}',
     );
     expect(command.args.join(" ")).not.toContain("secret");
     expect(command.env).toEqual({ CONSTELLATION_MCP_TOKEN: "secret" });

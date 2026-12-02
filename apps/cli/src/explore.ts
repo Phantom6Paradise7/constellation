@@ -11,6 +11,7 @@ import {
   readLogin,
 } from "@codual/constellation-explore";
 import { z } from "zod";
+import { terminalPerson } from "./person.js";
 import { runnerFor } from "./runner.js";
 
 const optionsSchema = z.object({
@@ -56,12 +57,15 @@ export async function explore(args: readonly string[]): Promise<void> {
         focus,
         minutes,
         signal: stop.signal,
+        person: process.stdin.isTTY
+          ? terminalPerson({ input: process.stdin, output: process.stdout, onInterrupt: interrupt })
+          : undefined,
       });
       process.stdout.write(`\n${formatSummary(result)}\n`);
       await checkCode(folder, mapFolder);
       if (result.stop.kind === "sign-in") {
         process.stdout.write(
-          `Sign in once in the app on ${runner.simulatorName} (open it in Simulator), then explore again.\n`,
+          `There was no terminal to ask you to sign in. Sign in once in the app on ${runner.simulatorName} (open it in Simulator), or set a token in constellation.json, then explore again.\n`,
         );
       }
       if (result.agentError !== undefined) throw new Error(result.agentError);

@@ -7,9 +7,12 @@ import { describeStop } from "./stops.js";
 import { untried } from "./tappables.js";
 
 /** The tools the agent may call, by name; nothing else is offered to it. */
-export const TOOL_NAMES = ["look", "tap", "back", "type", "done"] as const;
+export const TOOL_NAMES = ["look", "tap", "back", "type", "ask", "done"] as const;
 
 const MAX_TEXT_LENGTH = 500;
+const MAX_QUESTION_LENGTH = 200;
+/** One line of plain text, so a question can't move the cursor or restyle the person's terminal. */
+const PLAIN_LINE = /^[^\p{Cc}]+$/u;
 /** How a reason to stop early starts: the agent can't go on, say because sign-in is needed or what's left is risky. */
 export const BLOCKED = "blocked:";
 const NO_INPUT = z.strictObject({});
@@ -60,6 +63,17 @@ export function registerTools(server: McpServer, exploration: Exploration): void
       inputSchema: z.strictObject({ text: z.string().min(1).max(MAX_TEXT_LENGTH) }),
     },
     ({ text }) => answer(() => exploration.type(text)),
+  );
+  server.registerTool(
+    "ask",
+    {
+      description:
+        "Asks the person running the exploration one short question, in their terminal, and waits for the answer.",
+      inputSchema: z.strictObject({
+        question: z.string().max(MAX_QUESTION_LENGTH).regex(PLAIN_LINE, "Ask in one line of plain text."),
+      }),
+    },
+    ({ question }) => answerText(async () => `The person answered: ${await exploration.ask(question)}`),
   );
   server.registerTool(
     "done",

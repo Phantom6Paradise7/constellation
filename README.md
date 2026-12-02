@@ -23,11 +23,26 @@ The map is a plain JSON file, written the same way every time, so it diffs clean
 
 ## Signing in
 
-Exploring gets past your app's sign-in in one of these ways:
+Constellation never types a password. When exploring reaches a screen with a password field, it waits and asks
+you in the terminal:
+
+```text
+This screen asks for a password, and Constellation never types one.
+Sign in on the simulator yourself: the password, submit, and any code it asks for.
+Press Enter to carry on exploring, S to skip this screen, or Q to stop:
+```
+
+Nothing on screen is read or captured until you answer. After Enter, exploring carries on from the screen you
+reached, and the map links the sign-in screen to it. Constellation knows a password field by its type, a secure text
+field, not by its words. Without a terminal to ask in, exploring stops at that screen instead. Your coding agent
+can ask you other things the same way, one short question at a time, with its `ask` tool.
+
+To explore without being asked, get past your app's sign-in in one of these ways:
 
 1. **Test mode.** Launch arguments or environment variables that make your app skip signing in.
 2. **Your last session.** New builds install over the app on Constellation's simulator, so a session your app
-   keeps (in Keychain or user defaults) stays signed in from one run to the next.
+   keeps (in Keychain or user defaults) stays signed in from one run to the next, including one you signed in to
+   when asked.
 3. **A token** your app reads at launch, in debug builds only.
 
 Set it up in `constellation.json` beside your project:

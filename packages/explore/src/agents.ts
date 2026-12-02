@@ -37,6 +37,8 @@ export const MAX_COST_USD = 5;
 // Distinct from any server the user installed, so the run's config never merges into theirs.
 const SERVER_NAME = "constellation";
 const TOKEN_VARIABLE = "CONSTELLATION_MCP_TOKEN";
+/** A tool call waits while the person signs in or answers, so it may take minutes. */
+const TOOL_TIMEOUT_SECONDS = 3600;
 const CLAUDE_MCP_CONFIG = "constellation-mcp.json";
 const CLAUDE_SETTINGS = "constellation-settings.json";
 // ToolSearch only finds tools the session already has; without it, the agent may defer the MCP tools.
@@ -165,7 +167,7 @@ export const codex: AgentAdapter = {
       "-c",
       'web_search="disabled"',
       "-c",
-      `mcp_servers={${SERVER_NAME}={url=${JSON.stringify(server.url)},bearer_token_env_var=${JSON.stringify(TOKEN_VARIABLE)}}}`,
+      `mcp_servers={${SERVER_NAME}={url=${JSON.stringify(server.url)},bearer_token_env_var=${JSON.stringify(TOKEN_VARIABLE)},tool_timeout_sec=${TOOL_TIMEOUT_SECONDS}}}`,
       instruction,
     ],
     env: { [TOKEN_VARIABLE]: server.token },

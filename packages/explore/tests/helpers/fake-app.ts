@@ -31,6 +31,8 @@ export interface FakeApp extends ExploredApp {
   calls: string[];
   /** The screen it shows now. */
   showing(): string;
+  /** Opens `name` as a person would on the simulator, outside Constellation. */
+  show(name: string): void;
 }
 
 /**
@@ -53,6 +55,7 @@ export function fakeApp(
   return {
     calls,
     showing,
+    show: (name) => history.push(name),
     launchScreenshot: launch,
     describeScreen: async () => elementsOf(screen()),
     screenshot: async (file) => {

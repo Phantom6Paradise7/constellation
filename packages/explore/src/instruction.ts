@@ -21,13 +21,14 @@ export interface InstructionOptions {
 export function explorationInstruction({ focus, minutes, budget }: InstructionOptions): string {
   return [
     "You are exploring a mobile app running on a simulator, to map its screens and how they connect.",
-    "Use only the constellation tools: look, tap, back, type and done.",
+    "Use only the constellation tools: look, tap, back, type, ask and done.",
     `Goal: ${FOCUS_GOALS[focus]}`,
     "",
     "- Start with look. Every tool shows the screen it leaves you on, with its id and what is still untried there.",
     '- Work through the "Untried here" list. When a screen has nothing untried, follow the path the tool gives to a screen that still has some.',
     "- Never do anything destructive or that reaches other people: don't delete, pay, buy, subscribe, sign out, send, share or post.",
-    `- If a screen asks you to sign in, call done with a reason starting "${BLOCKED}".`,
+    "- Never type a password. At a password field, Constellation asks the person to sign in on the simulator; carry on from the screen the tool shows next.",
+    "- When only the person can decide something, call ask with one short question. Never ask for passwords, codes or personal details.",
     "- When a field needs text, type short made-up test data, never real personal details.",
     `- You have ${minutes} minutes and at most ${budget.maxActions} actions. Exploring stops by itself after ${budget.maxActionsWithoutNewScreen} actions in a row find no new screen.`,
     `- Use all the time you have. done is refused while anything is untried and time is left, unless the reason starts "${BLOCKED}" (such as "${BLOCKED} needs sign-in" or "${BLOCKED} only risky elements are left").`,

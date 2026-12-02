@@ -8,9 +8,11 @@ import type { AgentAdapter, Spend } from "./agents.js";
 import { Exploration, type ExploredApp } from "./exploration.js";
 import { explorationInstruction, type Focus } from "./instruction.js";
 import { recordLaunchScreen } from "./launch.js";
+import type { Person } from "./person.js";
 import { serveTools } from "./server.js";
 import type { SettleTiming } from "./settled-screen.js";
 import type { Budget, StopReason } from "./stops.js";
+import { pausingWhileAsked, type TimeLimit, timeLimit } from "./time-limit.js";
 
 export const DEFAULT_BUDGET: Budget = { maxActions: 200, maxActionsWithoutNewScreen: 25 };
 /**
@@ -33,6 +35,8 @@ export interface ExploreOptions {
   signal?: AbortSignal;
   now?: () => Date;
   settle?: SettleTiming;
+  /** Who signs in at a password field and answers the agent; without one, exploring stops there. */
+  person?: Person | undefined;
 }
 
 export interface ExploreResult {
@@ -49,7 +53,7 @@ export interface ExploreResult {
 
 /**
  * Looks at the first screen, then lets the agent explore until it calls done, a limit is reached or it exits, and
- * writes the map. It doesn't start the agent when the first screen asks to sign in or nothing is left to try.
+ * writes the map. It doesn't start the agent when exploring stops at the first screen, such as at sign-in.
  */
 export async function explore(options: ExploreOptions): Promise<ExploreResult> {
   const startedAt = Date.now();
@@ -57,14 +61,18 @@ export async function explore(options: ExploreOptions): Promise<ExploreResult> {
   await mkdir(options.mapFolder, { recursive: true });
   const mapFile = path.join(options.mapFolder, MAP_FILE);
   const previous = await readMap(mapFile);
-  const exploration = new Exploration({ ...options, budget, previous });
+  const limit = timeLimit(options.minutes * 60_000, () => exploration.finish({ kind: "time-up" }));
+  const person = options.person === undefined ? undefined : pausingWhileAsked(options.person, limit);
+  const exploration = new Exploration({ ...options, budget, previous, person });
   const interrupt = () => exploration.finish({ kind: "interrupted" });
   if (options.signal?.aborted === true) interrupt();
   options.signal?.addEventListener("abort", interrupt);
   try {
-    const first = await exploration.look();
-    await recordLaunchScreen(exploration, options.app, options.mapFolder);
-    const run = first.stop === undefined ? await runAgent(exploration, { ...options, budget }) : undefined;
+    const first = await exploration.firstLook(() =>
+      recordLaunchScreen(exploration, options.app, options.mapFolder),
+    );
+    const run =
+      first.stop === undefined ? await runAgent(exploration, limit, { ...options, budget }) : undefined;
     return await finishRun(exploration, options, { startedAt, mapFile, run });
   } finally {
     options.signal?.removeEventListener("abort", interrupt);
@@ -105,12 +113,13 @@ async function finishRun(
 /** Runs the agent until exploring stops, then stops it; it never outlives this call. */
 async function runAgent(
   exploration: Exploration,
+  limit: TimeLimit,
   options: ExploreOptions & { budget: Budget },
 ): Promise<Run> {
   const { agent, focus, minutes, budget } = options;
   const served = await serveTools(exploration);
   const folder = await mkdtemp(path.join(tmpdir(), "constellation-agent-"));
-  const timer = setTimeout(() => exploration.finish({ kind: "time-up" }), minutes * 60_000);
+  limit.start();
   try {
     const command = agent.command(explorationInstruction({ focus, minutes, budget }), served.server);
     for (const file of command.files) {
@@ -127,7 +136,7 @@ async function runAgent(
     }
     return { exit: await exited, spend: meter.spend() };
   } finally {
-    clearTimeout(timer);
+    limit.clear();
     await served.close();
     await rm(folder, { recursive: true, force: true });
   }
