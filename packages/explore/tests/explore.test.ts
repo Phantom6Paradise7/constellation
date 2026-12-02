@@ -157,6 +157,26 @@ describe("explore with a scripted agent over the MCP server", () => {
     ]);
   });
 
+  it("keeps the map found so far when stopped while waiting for the person to sign in", async () => {
+    const stop = new AbortController();
+    const person: Person = {
+      signIn: (signal) =>
+        new Promise((resolve) => {
+          signal.addEventListener("abort", () => resolve("stop"));
+          stop.abort();
+        }),
+      ask: async () => "",
+    };
+    const { result, mapFolder } = await scriptedRun(JOIN_AND_BACK, {
+      app: fakeApp(TABLES, "signIn"),
+      person,
+      signal: stop.signal,
+    });
+    expect(result.stop).toEqual({ kind: "interrupted" });
+    const saved = parseMap(await readFile(path.join(mapFolder, MAP_FILE), "utf8"));
+    expect(saved.screens.map((screen) => screen.name)).toEqual(["Sign in"]);
+  });
+
   it("stops at the time limit", async () => {
     const { result } = await scriptedRun([{ tool: "look" }], { minutes: 0 });
     expect(result.stop).toEqual({ kind: "time-up" });

@@ -2,15 +2,10 @@ import { createInterface } from "node:readline/promises";
 import type { Readable, Writable } from "node:stream";
 import type { Person, SignInAnswer } from "@codual/constellation-explore";
 
-export const SIGN_IN_PROMPT = `
-This screen asks for a password, and Constellation never types one.
-Sign in on the simulator yourself: the password, submit, and any code it asks for.
-Press Enter to carry on exploring, S to skip this screen, or Q to stop: `;
-const RETRY_PROMPT = "Press Enter once you're signed in, S to skip this screen, or Q to stop: ";
+export const SIGN_IN_PROMPT = "\nSign in on the simulator, then press Enter. Press S to skip this screen. ";
 const ANSWERS: ReadonlyMap<string, SignInAnswer> = new Map([
   ["", "signed-in"],
   ["s", "skip"],
-  ["q", "stop"],
 ]);
 
 /** The terminal's input ended, say by Ctrl+D, so no one can answer any more. */
@@ -47,11 +42,12 @@ export function terminalPerson({ input, output, onInterrupt }: Terminal): Person
   return {
     signIn: async (signal) => {
       try {
-        let answer = ANSWERS.get((await question(SIGN_IN_PROMPT, signal)).toLowerCase());
-        while (answer === undefined)
-          answer = ANSWERS.get((await question(RETRY_PROMPT, signal)).toLowerCase());
-        return answer;
+        for (;;) {
+          const answer = ANSWERS.get((await question(SIGN_IN_PROMPT, signal)).toLowerCase());
+          if (answer !== undefined) return answer;
+        }
       } catch (error) {
+        // Ctrl+C or Ctrl+D: exploring stops, and the map found so far is kept.
         if (signal.aborted || error instanceof InputClosed) return "stop";
         throw error;
       }

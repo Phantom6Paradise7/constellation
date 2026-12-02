@@ -123,7 +123,7 @@ describe("signing in", () => {
     expect(signingIn.asked).toEqual(["sign in"]);
   });
 
-  it("stops when the person asks to", async () => {
+  it("stops when the wait for the person ends, as at Ctrl+C", async () => {
     const signingIn = scriptedPerson(["stop"]);
     const { exploration } = await exploring("signIn", signingIn.person);
     const looked = exploration.look();

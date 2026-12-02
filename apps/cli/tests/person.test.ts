@@ -10,7 +10,7 @@ function terminal(lines: readonly string[]) {
   const left = [...lines];
   output.on("data", (chunk: Buffer) => {
     shown += chunk.toString();
-    if (/(: |> )$/.test(shown)) input.write(`${left.shift() ?? ""}\n`);
+    if (/(\. |> )$/.test(shown)) input.write(`${left.shift() ?? ""}\n`);
   });
   const onInterrupt = vi.fn();
   return { person: terminalPerson({ input, output, onInterrupt }), shown: () => shown };
@@ -21,17 +21,16 @@ const NEVER = new AbortController().signal;
 describe("terminalPerson", () => {
   it.each([
     ["", "signed-in"],
-    ["s", "skip"],
-    ["Q", "stop"],
+    ["S", "skip"],
   ] as const)("reads %j as %s", async (line, answer) => {
     expect(await terminal([line]).person.signIn(NEVER)).toBe(answer);
   });
 
-  it("tells the person to sign in on the simulator themselves, and asks again on anything else", async () => {
-    const { person, shown } = terminal(["yes", "s"]);
+  it("asks the person to sign in on the simulator, and asks again on anything else", async () => {
+    const { person, shown } = terminal(["q", "s"]);
     expect(await person.signIn(NEVER)).toBe("skip");
-    expect(shown()).toMatch(/never types one\.\nSign in on the simulator yourself/);
-    expect(shown()).toMatch(/Press Enter once you're signed in, S to skip this screen, or Q to stop: $/);
+    const prompt = "\nSign in on the simulator, then press Enter. Press S to skip this screen. ";
+    expect(shown()).toBe(prompt.repeat(2));
   });
 
   it("stops waiting once exploring stops", async () => {

@@ -27,8 +27,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
   `CONSTELLATION_AUTH_TOKEN`. `constellation run` stops when that file isn't valid, since it names the secrets to keep
   out of the build.
 - `constellation explore` never types a password. At a screen with a password field it waits while you sign in on
-  the simulator yourself, then carries on (Enter), skips that screen (S) or stops (Q); nothing is captured meanwhile.
-  Without a terminal it stops there. The agent can also `ask` you one short question.
+  the simulator yourself, then carries on (Enter) or skips that screen (S); nothing is captured meanwhile.
+  Ctrl+C stops and keeps the map so far. Without a terminal it stops there. The agent can also `ask` you one short question.
 - `@codual/runner` 0.2.0 (unreleased): `openApp(folder, { launch: { arguments, environment } })` launches the app
   with arguments and environment variables; installs keep the app already there, and what it stored.
   Xcode no longer saves the terminal's environment when the UI-test helper is built or run, nor the variables named
