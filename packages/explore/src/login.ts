@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import type { LaunchOptions } from "@codual/runner";
+import type { LaunchOptions, OpenOptions } from "@codual/runner";
 import { z } from "zod";
+import { readToken } from "./token-command.js";
 
 /** The app's own config file, in its project folder. */
 export const CONFIG_FILE = "constellation.json";
@@ -9,6 +10,7 @@ export const CONFIG_FILE = "constellation.json";
 export const TOKEN_VARIABLE = "CONSTELLATION_AUTH_TOKEN";
 
 const VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const NOT_BLANK = /\S/;
 const ENV_REFERENCE = /^env:([A-Za-z_][A-Za-z0-9_]*)$/;
 const fromEnvironment = z
   .string()
@@ -17,7 +19,7 @@ const fromEnvironment = z
     'Write "env:NAME": sign-in details are read from the environment, never from the config.',
   );
 
-const loginSchema = z.strictObject({
+const loginFields = z.strictObject({
   /** Test mode: what makes the app skip signing in. */
   launchArguments: z.array(z.string()).optional(),
   environment: z
@@ -27,13 +29,20 @@ const loginSchema = z.strictObject({
     })
     .optional(),
   token: fromEnvironment.optional(),
+  /** A shell command of the project's own that prints a fresh token. */
+  tokenCommand: z.string().regex(NOT_BLANK, "Write the command that prints the token.").optional(),
 });
+const loginSchema = loginFields.refine(
+  (login) => login.token === undefined || login.tokenCommand === undefined,
+  { message: "Give token or tokenCommand, not both." },
+);
 const configSchema = z.strictObject({ login: loginSchema.optional() });
 type LoginConfig = z.infer<typeof loginSchema>;
 
-/** How exploring signs in to the app, with the secrets read from the environment. */
+/** How exploring signs in to the app, with the token read from the environment or printed by a command. */
 export interface Login {
-  launch: LaunchOptions;
+  /** What the app is launched with; with a token command, a function that runs it for a fresh token each launch. */
+  launch: NonNullable<OpenOptions["launch"]>;
   /** The variables that hold sign-in secrets: the app's token, and any the project's config file reads. */
   secretVariables: readonly string[];
 }
@@ -42,7 +51,16 @@ export const NO_LOGIN: Login = { launch: {}, secretVariables: [TOKEN_VARIABLE] }
 
 /** The login set up in the project's config file; none when there is no file. */
 export async function readLogin(projectFolder: string, environment: NodeJS.ProcessEnv): Promise<Login> {
-  return resolveLogin(await readConfig(projectFolder), environment);
+  const config = await readConfig(projectFolder);
+  if (config === undefined) return NO_LOGIN;
+  const { token, tokenCommand } = config;
+  if (tokenCommand === undefined) {
+    const value = token === undefined ? undefined : readVariable(token, environment);
+    return { launch: launchWith(config, value), secretVariables: secretVariables(config) };
+  }
+  const launch = async (signal?: AbortSignal) =>
+    launchWith(config, await readToken(tokenCommand, projectFolder, signal));
+  return { launch, secretVariables: secretVariables(config) };
 }
 
 /** The login's secret variables, whether or not they are set. */
@@ -91,15 +109,10 @@ function issueMessage(issue: z.core.$ZodIssue): string {
   return issue.message;
 }
 
-export function resolveLogin(config: LoginConfig | undefined, environment: NodeJS.ProcessEnv): Login {
-  if (config === undefined) return NO_LOGIN;
-  const token = config.token === undefined ? undefined : readVariable(config.token, environment);
+function launchWith(config: LoginConfig, token: string | undefined): LaunchOptions {
   return {
-    launch: {
-      arguments: config.launchArguments ?? [],
-      environment: { ...config.environment, ...(token === undefined ? {} : { [TOKEN_VARIABLE]: token }) },
-    },
-    secretVariables: secretVariables(config),
+    arguments: config.launchArguments ?? [],
+    environment: { ...config.environment, ...(token === undefined ? {} : { [TOKEN_VARIABLE]: token }) },
   };
 }
 

@@ -58,12 +58,26 @@ Set it up in `constellation.json` beside your project:
 
 Every field is optional. The token is read from the environment only; a token written in the file is refused.
 
+A token that expires quickly can come from a command instead of a variable (give one or the other, not both):
+
+```json
+{ "login": { "tokenCommand": "./scripts/test-token.sh" } }
+```
+
+Constellation runs the command in your project folder each time it launches your app, once the app is built, and
+passes the one line it prints as the token. The command goes through the shell exactly as you wrote it, like an npm
+script, so explore only projects whose `constellation.json` you trust. It has 30 seconds. If it fails, takes longer,
+or prints nothing or more than one line, exploring stops with a message that names the command. What it prints is
+never shown or saved; what it writes to stderr is shown when it fails, so keep the token out of that. Those
+messages show the command as written, so don't write a password or key in it: have the script read them from where
+you keep them. It runs without a terminal, so it can't ask you anything.
+
 Xcode saves the environment your app is built with, so Constellation builds it without `CONSTELLATION_AUTH_TOKEN`
-and the variable `token` names. Any other secret in your terminal is still saved, in
+and the variable `token` names; a token command runs after the build. Any other secret in your terminal is still saved, in
 `~/Library/Caches/codual-constellation`, when your app is built.
 
-With `token`, your app is launched with the environment variable `CONSTELLATION_AUTH_TOKEN`. Read it in debug
-builds only, so it is compiled out of release builds:
+With `token` or `tokenCommand`, your app is launched with the environment variable `CONSTELLATION_AUTH_TOKEN`.
+Read it in debug builds only, so it is compiled out of release builds:
 
 ```swift
 // SwiftUI

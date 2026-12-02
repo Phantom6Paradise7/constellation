@@ -1,8 +1,8 @@
 import { writeFileSync } from "node:fs";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { createRunner } from "@codual/runner";
+import { createRunner, type OpenOptions } from "@codual/runner";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { explore } from "../src/explore.js";
 import { run } from "../src/run.js";
@@ -11,7 +11,7 @@ vi.mock("@codual/runner", { spy: true });
 
 const CONFIG = "constellation.json";
 const folders: string[] = [];
-const openApp = vi.fn(async () => {
+const openApp = vi.fn(async (_folder: string, _options?: OpenOptions) => {
   throw new Error("Nothing is built here.");
 });
 const fakeRunner = { simulatorName: "Codual Test iPhone", openSimulator: vi.fn(), openApp };
@@ -32,12 +32,14 @@ afterEach(async () => {
 
 const configWith = (token: string) => JSON.stringify({ login: { token } });
 
-async function projectWithToken(token: string): Promise<string> {
+async function projectWithConfig(config: string): Promise<string> {
   const folder = await mkdtemp(path.join(tmpdir(), "constellation-test-"));
   folders.push(folder);
-  await writeFile(path.join(folder, CONFIG), configWith(token));
+  await writeFile(path.join(folder, CONFIG), config);
   return folder;
 }
+
+const projectWithToken = (token: string) => projectWithConfig(configWith(token));
 
 it.each([
   ["run", run],
@@ -67,6 +69,33 @@ it("run doesn't build with a config it can't read secret names from, and says wh
   const folder = await projectWithToken("hunter2-literal");
   await expect(run([folder])).rejects.toThrow(
     'constellation.json isn\'t valid:\n- login.token: Write "env:NAME"',
+  );
+  expect(createRunner).not.toHaveBeenCalled();
+});
+
+it("explore gives the app a token command's token, and nothing else: no output, error, file or variable", async () => {
+  // Printed in two parts, so the token is in no file unless Constellation writes it.
+  const tokenCommand = "printf 'hunter2-%s\\n' token";
+  const folder = await projectWithConfig(JSON.stringify({ login: { tokenCommand } }));
+  let launched: unknown;
+  openApp.mockImplementationOnce(async (_folder, options) => {
+    launched = typeof options?.launch === "function" ? await options.launch() : options?.launch;
+    throw new Error("Nothing is built here.");
+  });
+  const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+  await expect(explore([folder])).rejects.toThrow(new Error("Nothing is built here."));
+  expect(launched).toMatchObject({ environment: { CONSTELLATION_AUTH_TOKEN: "hunter2-token" } });
+  const files = await readdir(folder, { recursive: true });
+  const texts = await Promise.all(files.map((file) => readFile(path.join(folder, file), "utf8")));
+  const written = [...vi.mocked(process.stdout.write).mock.calls, ...stderr.mock.calls, texts];
+  expect(JSON.stringify(written)).not.toContain("hunter2-token");
+  expect(Object.values(process.env)).not.toContain("hunter2-token");
+});
+
+it("run doesn't build with both a token variable and a token command", async () => {
+  const config = JSON.stringify({ login: { token: "env:MY_TOKEN", tokenCommand: "./token.sh" } });
+  await expect(run([await projectWithConfig(config)])).rejects.toThrow(
+    "constellation.json isn't valid:\n- login: Give token or tokenCommand, not both.",
   );
   expect(createRunner).not.toHaveBeenCalled();
 });

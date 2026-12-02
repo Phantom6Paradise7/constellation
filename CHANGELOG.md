@@ -26,6 +26,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
   for the app's test mode, and an optional token from the environment, passed to the app as
   `CONSTELLATION_AUTH_TOKEN`. `constellation run` stops when that file isn't valid, since it names the secrets to keep
   out of the build.
+- `constellation.json` may give a `tokenCommand` instead of `token`, for tokens that expire quickly: a shell command
+  of your own, run in the project folder each time the app is launched, whose one printed line is passed to the app
+  as `CONSTELLATION_AUTH_TOKEN`. It has 30 seconds, and what it prints is never shown or saved.
+- `@codual/runner`, after 0.2.0 and not yet released: `openApp`'s `launch` may be a function, called as the app is
+  launched, and a tool that leaves a process holding its output open no longer keeps the runner waiting.
 - `constellation explore` never types a password. At a screen with a password field it waits while you sign in on
   the simulator yourself, then carries on (Enter) or skips that screen (S); nothing is captured meanwhile.
   Ctrl+C stops and keeps the map so far. Without a terminal it stops there. The agent can also `ask` you one short question.
