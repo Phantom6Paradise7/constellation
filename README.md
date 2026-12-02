@@ -1,103 +1,179 @@
 # Codual Constellation
 
-Map every screen of your mobile app and how they connect, explored by your own coding agent.
+Constellation maps every screen of your mobile app and how the screens connect. Your own coding agent explores the
+running app on a simulator; Constellation records each screen, each tap that leads to another screen, and the
+code behind them.
 
-> **Status: early work in progress.** Nothing here is ready to install yet.
+```sh
+constellation explore path/to/MyApp   # build the app, explore it, write the map
+constellation map path/to/MyApp       # look at the map in your browser
+```
 
-Constellation runs on your machine. Your coding agent explores your running app on Codual's local simulator
-through Constellation's tools. As it goes, Constellation records each screen (real screenshots of its states),
-each link between screens (what you tap and where it leads) and the line of code behind it. You watch the map
-grow in a local page in your browser, and it stays current with every commit.
+The map is one JSON file with a folder of screenshots. It is written the same way every time, so it diffs cleanly
+in git.
 
-The map is a plain JSON file, written the same way every time, so it diffs cleanly in git.
+## Status
 
-## Packages
+Early. The `constellation` command is not on npm yet, so you run it from a clone of this repository (below). One
+package is published: [`@codual/runner`](packages/runner/README.md), which builds a mobile app and runs it on a
+simulator.
 
-- `packages/core`: the map file format.
-- `packages/runner`: `@codual/runner`, which builds your app and runs it on the simulator; shared with Codual's
-  other tools.
-- `packages/explore`: the tools your agent explores with, over MCP, and the map they record.
-- `packages/server`: the local server behind the map page.
-- `apps/web`: the map page in your browser.
-- `apps/cli`: the `constellation` command.
+## What you need
+
+- macOS with Xcode and an iOS simulator runtime.
+- Node.js 22.12 or later, and pnpm.
+- One coding agent, installed, on your `PATH` and signed in: `claude` or `codex`.
+- Your app's folder, with one `.xcworkspace` or one `.xcodeproj` in it.
+
+## First run
+
+```sh
+git clone https://github.com/codual-ai/constellation.git
+cd constellation
+pnpm install
+pnpm build
+alias constellation="node $PWD/apps/cli/dist/cli.js"
+
+constellation explore path/to/MyApp
+constellation map path/to/MyApp
+```
+
+`explore` builds your app, opens it on Constellation's own simulator and lets the agent explore for up to 10
+minutes. When it stops, it writes the map and prints what it found, what it spent and where the map is, like this:
+
+```text
+Explored for 10 min 20 s: 14 screens, 22 links, 87 actions, cost $1.84.
+The time limit was reached.
+Map: /path/to/MyApp/.constellation/constellation.map.json
+```
+
+The map is written once, when exploring stops. To update it after your app changes, run `explore` again: it
+carries on from the map already there, and only adds to it. Delete `.constellation` to start fresh.
+
+## Commands
+
+Every command takes your app's folder, or uses the current folder.
+
+### `constellation explore [folder]`
+
+| Option      | Default          | What it does                                                               |
+| ----------- | ---------------- | -------------------------------------------------------------------------- |
+| `--agent`   | `claude`         | The agent that explores: `claude` or `codex`.                              |
+| `--minutes` | `10`             | The time limit, up to 240. Time spent waiting for you isn't counted.       |
+| `--focus`   | `everything`     | `everything` (as many screens as it can), `journey` (the main path a new user takes) or `edges` (empty states, errors, cancel paths). |
+| `--out`     | `.constellation` | The folder the map and its screenshots are written to.                     |
+
+Exploring also stops after 200 actions, after 25 actions in a row that find no new screen, when nothing is left
+to try, or when you press Ctrl+C. The map found so far is written each time.
+
+The agent can only look, tap, go back, type, ask you a question and say it's done. Constellation refuses to tap
+anything that looks like it could delete, pay or send something, and lists what it skipped.
+
+### `constellation check [folder]`
+
+Ties the map to your app's SwiftUI code without exploring again: the view behind each screen, the line behind each
+link, and the screens in your code that weren't reached. `explore` runs this at the end. Takes `--out` too.
+
+### `constellation map [folder]`
+
+Shows the map in your browser, as a gallery of every screen or as a map to pan and zoom. It is served from your
+machine only, and the page updates when the map file changes. Ctrl+C stops it. Takes `--out` too.
+
+### `constellation run [folder]`
+
+Builds the app, opens it on the simulator and prints what is on screen. No agent is used, so it costs nothing: a
+quick way to see that your app builds. `--screenshot <file>` also saves a PNG of the screen.
+
+## What it costs
+
+Constellation is free. The agent runs under your own account, and you pay for what it uses there.
+
+- `claude` is started with a spending limit of $5 for one exploration. The summary prints the cost.
+- `codex` has no spending limit. The time and action limits hold it, and the summary prints the tokens used.
+
+## Where things go
+
+| What                   | Where                                                               |
+| ---------------------- | ------------------------------------------------------------------- |
+| The map                | `.constellation/constellation.map.json` in your app's folder        |
+| Screenshots            | `.constellation/images/`, as WebP files named by their contents     |
+| Builds of your app     | `~/Library/Caches/codual-constellation`                             |
+
+Set `CONSTELLATION_CACHE_DIR` to keep the builds somewhere else.
+
+Constellation creates and uses its own simulator, named `Codual Constellation iPhone`. It never boots, changes or
+shuts down any other simulator. One run uses it at a time. The Simulator window isn't opened for you:
+run `open -a Simulator` to watch, or to sign in.
 
 ## Signing in
 
-Constellation never types a password. When exploring reaches a screen with a password field, it waits and asks
-you in the terminal:
+Constellation never types a password. At a screen with a password field, it waits and asks you in the terminal:
 
 ```text
 Sign in on the simulator. When you're fully signed in, press Enter. Press S to skip this screen.
 ```
 
-Nothing on screen is read or captured until you answer. After Enter, exploring carries on from the screen you
-reached, and the map links the sign-in screen to it. Constellation knows a password field by its type, a secure text
-field, not by its words. Ctrl+C stops exploring and keeps the map found so far. Without a terminal to ask
-in, exploring stops at that screen instead. Your coding agent
-can ask you other things the same way, one short question at a time, with its `ask` tool.
+While it waits, nothing on screen is read or captured. After Enter, exploring carries on from the screen you
+reached. Without a terminal to ask in, exploring stops at that screen.
 
-To explore without being asked, get past your app's sign-in in one of these ways:
-
-1. **Test mode.** Launch arguments or environment variables that make your app skip signing in.
-2. **Your last session.** New builds install over the app on Constellation's simulator, so a session your app
-   keeps (in Keychain or user defaults) stays signed in from one run to the next, including one you signed in to
-   when asked.
-3. **A token** your app reads at launch, in debug builds only.
-
-Set it up in `constellation.json` beside your project:
+New builds install over the app already on the simulator, so a session your app keeps stays signed in from one
+run to the next. To get past sign-in without being asked, add a `constellation.json` to your app's folder:
 
 ```json
 {
   "login": {
     "launchArguments": ["-skipSignIn", "YES"],
     "environment": { "UI_TEST_MODE": "1" },
-    "token": "env:CONSTELLATION_AUTH_TOKEN"
+    "token": "env:MY_TEST_TOKEN"
   }
 }
 ```
 
-Every field is optional. The token is read from the environment only; a token written in the file is refused.
+| Field             | What it does                                                                              |
+| ----------------- | ----------------------------------------------------------------------------------------- |
+| `launchArguments` | Arguments your app is launched with, such as a test mode that skips sign-in.               |
+| `environment`     | Environment variables your app is launched with.                                           |
+| `token`           | `env:NAME`: the variable in your terminal that holds a token. A token written in the file is refused. |
+| `tokenCommand`    | A shell command that prints a fresh token on one line, for tokens that expire quickly. Use this or `token`, not both. |
 
-A token that expires quickly can come from a command instead of a variable (give one or the other, not both):
-
-```json
-{ "login": { "tokenCommand": "./scripts/test-token.sh" } }
-```
-
-Constellation runs the command in your project folder each time it launches your app, once the app is built, and
-passes the one line it prints as the token. The command goes through the shell exactly as you wrote it, like an npm
-script, so explore only projects whose `constellation.json` you trust. It has 30 seconds. If it fails, takes longer,
-or prints nothing or more than one line, exploring stops with a message that names the command. What it prints is
-never shown or saved; what it writes to stderr is shown when it fails, so keep the token out of that. Those
-messages show the command as written, so don't write a password or key in it: have the script read them from where
-you keep them. It runs without a terminal, so it can't ask you anything.
-
-Xcode saves the environment your app is built with, so Constellation builds it without `CONSTELLATION_AUTH_TOKEN`
-and the variable `token` names; a token command runs after the build. Any other secret in your terminal is still saved, in
-`~/Library/Caches/codual-constellation`, when your app is built.
-
-With `token` or `tokenCommand`, your app is launched with the environment variable `CONSTELLATION_AUTH_TOKEN`.
-Read it in debug builds only, so it is compiled out of release builds:
+Every field is optional. With `token` or `tokenCommand`, your app is launched with the environment variable
+`CONSTELLATION_AUTH_TOKEN`. Read it in debug builds only:
 
 ```swift
-// SwiftUI
 #if DEBUG
 if let token = ProcessInfo.processInfo.environment["CONSTELLATION_AUTH_TOKEN"] { Session.shared.signIn(token: token) }
 #endif
 ```
 
-```kotlin
-// Compose, once Constellation runs Android apps: read the launch intent's extra of the same name.
-if (BuildConfig.DEBUG) {
-    intent.getStringExtra("CONSTELLATION_AUTH_TOKEN")?.let { session.signIn(token = it) }
-}
-```
+The token command runs through the shell in your app's folder each time the app is launched, and has 30 seconds.
+What it prints is never shown or saved. Because it runs as written, explore only projects whose
+`constellation.json` you trust.
 
-```js
-// React Native: in AppDelegate, inside `#if DEBUG`, pass it on as a prop:
-//   self.initialProps = ["authToken": ProcessInfo.processInfo.environment["CONSTELLATION_AUTH_TOKEN"] ?? ""]
-if (__DEV__ && props.authToken) session.signIn(props.authToken);
-```
+Xcode saves the environment your app is built with. Constellation builds without `CONSTELLATION_AUTH_TOKEN` and
+the variable `token` names, but any other secret in your terminal is still saved in the cache folder.
+
+## Limits
+
+- **Code links need SwiftUI.** "This screen is this view, at this line" is found by matching the text on screen
+  to the text in your code, in its default language only. UIKit screens aren't linked yet. The map and
+  screenshots are still made.
+- **Nothing is tied to your commits.** The map changes only when you run `explore` or `check`.
+
+## Packages
+
+- `packages/core`: the map file format.
+- `packages/runner`: `@codual/runner`, which builds your app and runs it on the simulator; other Codual tools use
+  it too.
+- `packages/explore`: the tools the agent explores with, over MCP, and the map they record.
+- `packages/code`: the code check, which ties the map to your app's SwiftUI code.
+- `packages/server`: the local server behind the map page.
+- `apps/web`: the map page in your browser.
+- `apps/cli`: the `constellation` command.
+
+## Contributing
+
+Bugs, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem,
+see [SECURITY.md](SECURITY.md).
 
 ## License
 

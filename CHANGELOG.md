@@ -1,17 +1,14 @@
 # Changelog
 
-All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and versions follow [Semantic Versioning](https://semver.org/).
+All notable changes are listed here, newest first. Only `@codual/runner` is released so far, so its versions have
+their own sections; everything else is under Unreleased. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
 ### Added
 
-- `@codual/runner` 0.1.0, published for Codual's other tools too: `createRunner({ name })` builds an iOS app and
-  runs it on that tool's own simulator, with a lock so one run holds it at a time. It launches the app with its
-  printed output passed on line by line, reads the screen, taps, swipes, types and takes settled screenshots
-  through a UI-test helper that ships inside the package, and stops every tool it starts when its process ends,
-  even when killed.
 - `@codual/constellation-core`: the map file format (`mapSchema`), with `parseMap` and `serializeMap`, which writes
   the same bytes for the same map.
 - `@codual/constellation`: the `constellation` command, with `--help` and `--version`.
@@ -37,12 +34,33 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - `constellation explore` never types a password. At a screen with a password field it waits while you sign in on
   the simulator yourself, then carries on (Enter) or skips that screen (S); nothing is captured meanwhile.
   Ctrl+C stops and keeps the map so far. Without a terminal it stops there. The agent can also `ask` you one short question.
-- `@codual/runner` 0.2.0: `openApp(folder, { launch: { arguments, environment } })` launches the app
-  with arguments and environment variables; installs keep the app already there, and what it stored.
-  Xcode no longer saves the terminal's environment when the UI-test helper is built or run, nor the variables named
+
+## @codual/runner 0.2.0 - 2026-12-02
+
+### Added
+
+- `openApp(folder, { launch: { arguments, environment } })` launches the app with arguments and environment
+  variables.
+- Sign-in checks shared by Codual's tools: `isPasswordField` and `hasPasswordField` find a password field by its
+  element type, and `checkTyping(text, screen, { into })` says why text may not be typed (`"password-field"` or
+  `"field-hop"`).
+
+### Changed
+
+- Installs keep the app already there, and what it stored.
+
+### Security
+
+- Xcode no longer saves the terminal's environment when the UI-test helper is built or run, nor the variables named
   in `createRunner({ secretVariables })` when an app is built. Other variables are still saved when an app is built.
   Older versions may have saved any of them: deleting the runner's whole cache folder while nothing is running clears
   them, and the next builds start fresh.
-  Sign-in checks shared by Codual's tools: `isPasswordField` and `hasPasswordField` find a password field by its
-  element type, and `checkTyping(text, screen, { into })` says why text may not be typed (`"password-field"` or
-  `"field-hop"`).
+
+## @codual/runner 0.1.0 - 2026-11-30
+
+### Added
+
+- First release, published for Codual's other tools too: `createRunner({ name })` builds an iOS app and runs it on
+  that tool's own simulator, with a lock so one run holds it at a time. It launches the app with its printed output
+  passed on line by line, reads the screen, taps, swipes, types and takes settled screenshots through a UI-test
+  helper that ships inside the package, and stops every tool it starts when its process ends, even when killed.

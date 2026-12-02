@@ -1,2 +1,10 @@
 Codual Constellation
 Copyright 2026 Hyperion Arc Inc.
+
+Third-party software
+
+The map page (apps/web, packaged as @codual/constellation-web) includes elkjs, unmodified, to lay out the map.
+elkjs is licensed under the Eclipse Public License 2.0 (EPL-2.0), not under this project's license.
+Its source code is available at https://github.com/kieler/elkjs and the license text at
+https://www.eclipse.org/legal/epl-2.0/. The contributors to elkjs provide it without warranties or conditions
+of any kind and accept no liability for damages, as that license sets out.
