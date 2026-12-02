@@ -58,8 +58,10 @@ cache folder while nothing is running clears them, and the next builds start fre
 
 ## Sign-in
 
-Codual's tools never type passwords: at a sign-in screen they ask the person to sign in on the simulator. The
-runner gives them the same checks, so they all behave alike.
+Never type into a password field. Use these checks to pause and let the person sign in on the simulator:
+
+- `hasPasswordField(screen)`: is this a sign-in screen?
+- `checkTyping(text, screen)`: is this text safe to type here?
 
 ```ts
 import { checkTyping, hasPasswordField } from "@codual/runner";
