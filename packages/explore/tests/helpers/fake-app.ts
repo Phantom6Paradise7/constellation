@@ -39,7 +39,7 @@ export interface FakeApp extends ExploredApp {
   calls: string[];
   /** The screen it shows now. */
   showing(): string;
-  /** Opens `name` as a person would on the simulator, outside Constellation. */
+  /** Opens `name` as a user would on the simulator, outside Constellation. */
   show(name: string): void;
 }
 

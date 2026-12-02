@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Person } from "../src/person.js";
 import { pausingWhileAsked, timeLimit } from "../src/time-limit.js";
+import type { User } from "../src/user.js";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -24,7 +24,7 @@ describe("timeLimit", () => {
     expect(onEnd).toHaveBeenCalledOnce();
   });
 
-  it("starts paused when the person is being asked as it starts, and never runs once cleared", () => {
+  it("starts paused when the user is being asked as it starts, and never runs once cleared", () => {
     const onEnd = vi.fn();
     const limit = timeLimit(1000, onEnd);
     limit.pause();
@@ -37,11 +37,11 @@ describe("timeLimit", () => {
     expect(onEnd).not.toHaveBeenCalled();
   });
 
-  it("is paused while the person signs in or answers, so a slow answer can't end exploring", async () => {
+  it("is paused while the user signs in or answers, so a slow answer can't end exploring", async () => {
     const onEnd = vi.fn();
     const limit = timeLimit(1000, onEnd);
     const slow = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-    const person: Person = {
+    const user: User = {
       signIn: async () => {
         await slow(10_000);
         return "signed-in";
@@ -51,7 +51,7 @@ describe("timeLimit", () => {
         return "Yes.";
       },
     };
-    const asked = pausingWhileAsked(person, limit);
+    const asked = pausingWhileAsked(user, limit);
     const signal = new AbortController().signal;
     limit.start();
     const signedIn = asked.signIn(signal);

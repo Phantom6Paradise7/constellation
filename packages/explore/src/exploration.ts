@@ -25,7 +25,6 @@ import { type Frontier, nearestFrontier, nothingUntried } from "./frontier.js";
 import { captureImage } from "./images.js";
 import { LAUNCH_SCREEN, LAUNCH_TRIGGER } from "./launch-names.js";
 import { isOverlay, overlayKey } from "./overlay.js";
-import type { Person } from "./person.js";
 import { type SettleTiming, settledScreen } from "./settled-screen.js";
 import {
   everyTappable,
@@ -48,6 +47,7 @@ import {
   untried,
   withNewTappables,
 } from "./tappables.js";
+import type { User } from "./user.js";
 
 /** The parts of the running app that exploring uses. */
 export type ExploredApp = Pick<
@@ -89,7 +89,7 @@ export interface ExplorationOptions {
   now?: () => Date;
   settle?: SettleTiming;
   /** Who signs in and answers the agent's questions; without one, a screen with a password field is skipped. */
-  person?: Person | undefined;
+  user?: User | undefined;
 }
 
 interface Step {
@@ -109,11 +109,11 @@ const TYPING_REFUSALS: Record<TypingRefusal, string> = {
   "password-field": "This screen has a password field, and Constellation never types on it.",
 };
 const SIGN_IN_REFUSAL =
-  "This sign-in screen is left to the person: only a tab in its tab bar can be tapped. Go back, or tap another tab, to explore elsewhere.";
+  "This sign-in screen is left to the user: only a tab in its tab bar can be tapped. Go back, or tap another tab, to explore elsewhere.";
 const SIGN_IN_TAB_REFUSAL = "Nothing goes back from this sign-in screen: tap another tab to leave it.";
-/** Without a person, how many steps in a row may start and end on a skipped sign-in screen: then there is no way back. */
+/** Without a user, how many steps in a row may start and end on a skipped sign-in screen: then there is no way back. */
 const MAX_STEPS_STUCK_AT_SIGN_IN = 3;
-/** The link from a sign-in screen to the screen the person reached by signing in. */
+/** The link from a sign-in screen to the screen the user reached by signing in. */
 const SIGNED_IN: Pick<Step, "trigger" | "kind"> = { trigger: "Sign in yourself", kind: "other" };
 
 /**
@@ -133,11 +133,11 @@ export class Exploration {
   private focusedField: string | undefined;
   /** Screens seen with list items, whose looks without any are their empty state. */
   private readonly screensWithItems = new Set<string>();
-  /** Sign-in screens left to the person, signed in or skipped: nothing on them is tried or asked about again. */
-  private readonly leftToPerson = new Set<string>();
+  /** Sign-in screens left to the user, signed in or skipped: nothing on them is tried or asked about again. */
+  private readonly leftToUser = new Set<string>();
   private hasSkippedSignInUnasked = false;
   private stepsStuckAtSignIn = 0;
-  /** Aborted once exploring stops, so a question left waiting for the person ends too. */
+  /** Aborted once exploring stops, so a question left waiting for the user ends too. */
   private readonly stopping = new AbortController();
 
   constructor(private readonly options: ExplorationOptions) {
@@ -173,18 +173,18 @@ export class Exploration {
     return this.act(({ screen, elements }) => {
       const { point, control } = tapOn(elements, target);
       const leavesByTab = control !== undefined && isTabButton(elements, control);
-      if (this.leftToPerson.has(screen.id) && !leavesByTab) throw new Error(SIGN_IN_REFUSAL);
+      if (this.leftToUser.has(screen.id) && !leavesByTab) throw new Error(SIGN_IN_REFUSAL);
       return this.tapStep(elements, point, control, "other");
     });
   }
 
   /**
    * Taps the navigation bar's back button, or else drags a sheet down by its handle (or its middle). A sign-in screen
-   * left to the person may have neither, so its own Cancel, Close, Done or Not now button is tapped before dragging.
+   * left to the user may have neither, so its own Cancel, Close, Done or Not now button is tapped before dragging.
    */
   back(): Promise<Sighting> {
     return this.act(({ screen, elements }) => {
-      const dismiss = this.leftToPerson.has(screen.id) ? dismissButton(elements) : undefined;
+      const dismiss = this.leftToUser.has(screen.id) ? dismissButton(elements) : undefined;
       const button = backButton(elements) ?? dismiss;
       if (button !== undefined) return this.tapStep(elements, centerOf(button), button, "back");
       const { width, height } = screenSize(elements);
@@ -192,7 +192,7 @@ export class Exploration {
       // A tab has nothing to go back to, and dragging it down would only count as a failed way out.
       if (
         dismiss === undefined &&
-        this.leftToPerson.has(screen.id) &&
+        this.leftToUser.has(screen.id) &&
         grabber === undefined &&
         hasTabBar(elements)
       )
@@ -221,11 +221,11 @@ export class Exploration {
     }));
   }
 
-  /** Asks the person one question from the agent, in turn with every step. */
+  /** Asks the user one question from the agent, in turn with every step. */
   ask(question: string): Promise<string> {
     return this.inTurn(() => {
-      if (this.options.person === undefined) throw new Error("No one is at a terminal to answer.");
-      return this.options.person.ask(question, this.stopping.signal);
+      if (this.options.user === undefined) throw new Error("No one is at a terminal to answer.");
+      return this.options.user.ask(question, this.stopping.signal);
     });
   }
 
@@ -321,32 +321,32 @@ export class Exploration {
     return this.passSignIn(await this.record());
   }
 
-  /** At a password field, waits for the person to sign in; elsewhere, the sighting as it is. */
+  /** At a password field, waits for the user to sign in; elsewhere, the sighting as it is. */
   private async passSignIn(sighting: Sighting): Promise<Sighting> {
-    const waits = this.stop === undefined && !this.leftToPerson.has(sighting.screen.id);
+    const waits = this.stop === undefined && !this.leftToUser.has(sighting.screen.id);
     return waits && hasPasswordField(sighting.elements) ? this.waitForSignIn(sighting) : sighting;
   }
 
   /**
-   * Hands the app to the person, who signs in on the simulator. Nothing on screen is read or captured until they
+   * Hands the app to the user, who signs in on the simulator. Nothing on screen is read or captured until they
    * answer: then exploring carries on from the screen they reached, skips this one, or stops. With no one to ask,
    * the screen is skipped.
    */
   private async waitForSignIn(atSignIn: Sighting): Promise<Sighting> {
-    const { person } = this.options;
-    if (person === undefined) this.hasSkippedSignInUnasked = true;
-    const answer = person === undefined ? "skip" : await person.signIn(this.stopping.signal);
+    const { user } = this.options;
+    if (user === undefined) this.hasSkippedSignInUnasked = true;
+    const answer = user === undefined ? "skip" : await user.signIn(this.stopping.signal);
     if (answer === "signed-in") return this.afterSignIn(atSignIn);
-    if (answer === "skip") this.leftToPerson.add(atSignIn.screen.id);
+    if (answer === "skip") this.leftToUser.add(atSignIn.screen.id);
     else this.finish({ kind: "interrupted" });
     this.current = this.sighting(atSignIn.screen, { ...atSignIn, tappables: this.inView(atSignIn) });
     return this.current;
   }
 
-  /** Carries on from the screen the person reached; one still asking for a password is asked about again. */
+  /** Carries on from the screen the user reached; one still asking for a password is asked about again. */
   private async afterSignIn(atSignIn: Sighting): Promise<Sighting> {
     const arrived = await this.recordFrom(atSignIn, SIGNED_IN);
-    if (arrived.screen.id !== atSignIn.screen.id) this.leftToPerson.add(atSignIn.screen.id);
+    if (arrived.screen.id !== atSignIn.screen.id) this.leftToUser.add(atSignIn.screen.id);
     return this.passSignIn(arrived);
   }
 
@@ -389,12 +389,12 @@ export class Exploration {
   }
 
   private isSkippedUnasked({ screen }: Sighting): boolean {
-    return this.options.person === undefined && this.leftToPerson.has(screen.id);
+    return this.options.user === undefined && this.leftToUser.has(screen.id);
   }
 
-  /** What can be tried in view: nothing on a screen left to the person. */
+  /** What can be tried in view: nothing on a screen left to the user. */
   private inView({ screen, tappables }: Pick<Sighting, "screen" | "tappables">): Tappable[] {
-    return this.leftToPerson.has(screen.id) ? [] : tappables;
+    return this.leftToUser.has(screen.id) ? [] : tappables;
   }
 
   /** Where the sighting belongs: a menu over the screen before it is that screen's overlay; else its own screen. */
@@ -445,9 +445,9 @@ export class Exploration {
     );
   }
 
-  /** Everything that can be tried on each screen, its overlays' elements included; screens left to the person aren't. */
+  /** Everything that can be tried on each screen, its overlays' elements included; screens left to the user aren't. */
   private tappablesByScreen() {
-    const screens = [...this.screens.values()].filter((screen) => !this.leftToPerson.has(screen.id));
+    const screens = [...this.screens.values()].filter((screen) => !this.leftToUser.has(screen.id));
     return new Map(screens.map((screen) => [screen.id, everyTappable(screen)]));
   }
 

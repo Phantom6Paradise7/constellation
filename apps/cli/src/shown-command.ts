@@ -1,4 +1,4 @@
-/** Shows a command from a project's file so that what the person reads is what would run, with nothing hidden. */
+/** Shows a command from a project's file so that what the user reads is what would run, with nothing hidden. */
 
 // Characters that move the cursor, hide text or reorder it.
 const INVISIBLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
@@ -15,5 +15,5 @@ const withSpacesAsOne = (command: string) => command.replace(RUN_OF_SPACES, " ")
 
 export const isTooLongToShow = (command: string) => command.length > LONGEST_SHOWN;
 
-/** The command as the person is shown it. */
+/** The command as the user is shown it. */
 export const shownCommand = (command: string) => withSpacesAsOne(withInvisibleMarked(command));

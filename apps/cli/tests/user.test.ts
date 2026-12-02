@@ -1,6 +1,6 @@
 import { PassThrough } from "node:stream";
 import { describe, expect, it, vi } from "vitest";
-import { terminalPerson } from "../src/person.js";
+import { askInTerminal } from "../src/user.js";
 
 /** A terminal that types each of `lines` once the line before it has been asked for. */
 function terminal(lines: readonly string[]) {
@@ -13,22 +13,22 @@ function terminal(lines: readonly string[]) {
     if (/(\. |> )$/.test(shown)) input.write(`${left.shift() ?? ""}\n`);
   });
   const onInterrupt = vi.fn();
-  return { person: terminalPerson({ input, output, onInterrupt }), shown: () => shown };
+  return { user: askInTerminal({ input, output, onInterrupt }), shown: () => shown };
 }
 
 const NEVER = new AbortController().signal;
 
-describe("terminalPerson", () => {
+describe("askInTerminal", () => {
   it.each([
     ["", "signed-in"],
     ["S", "skip"],
   ] as const)("reads %j as %s", async (line, answer) => {
-    expect(await terminal([line]).person.signIn(NEVER)).toBe(answer);
+    expect(await terminal([line]).user.signIn(NEVER)).toBe(answer);
   });
 
-  it("asks the person to sign in on the simulator, and asks again on anything else", async () => {
-    const { person, shown } = terminal(["q", "s"]);
-    expect(await person.signIn(NEVER)).toBe("skip");
+  it("asks the user to sign in on the simulator, and asks again on anything else", async () => {
+    const { user, shown } = terminal(["q", "s"]);
+    expect(await user.signIn(NEVER)).toBe("skip");
     const prompt =
       "\nSign in on the simulator. When you're fully signed in, press Enter. Press S to skip this screen. ";
     expect(shown()).toBe(prompt.repeat(2));
@@ -36,7 +36,7 @@ describe("terminalPerson", () => {
 
   it("stops waiting once exploring stops", async () => {
     const stopping = new AbortController();
-    const waiting = terminalPerson({
+    const waiting = askInTerminal({
       input: new PassThrough(),
       output: new PassThrough(),
       onInterrupt: vi.fn(),
@@ -48,7 +48,7 @@ describe("terminalPerson", () => {
 
   it("stops when the input closes (Ctrl+D), and answers nothing after", async () => {
     const input = new PassThrough();
-    const closing = terminalPerson({ input, output: new PassThrough(), onInterrupt: vi.fn() });
+    const closing = askInTerminal({ input, output: new PassThrough(), onInterrupt: vi.fn() });
     const answer = closing.signIn(NEVER);
     input.end();
     expect(await answer).toBe("stop");
@@ -56,9 +56,9 @@ describe("terminalPerson", () => {
     expect(await closing.signIn(NEVER)).toBe("stop");
   });
 
-  it("shows the agent's question and returns the person's answer", async () => {
-    const { person, shown } = terminal(["  Use the guest plan. "]);
-    expect(await person.ask("Which plan should I pick?", NEVER)).toBe("Use the guest plan.");
+  it("shows the agent's question and returns the user's answer", async () => {
+    const { user, shown } = terminal(["  Use the guest plan. "]);
+    expect(await user.ask("Which plan should I pick?", NEVER)).toBe("Use the guest plan.");
     expect(shown()).toMatch(/The agent asks: Which plan should I pick\?\n> $/);
   });
 });

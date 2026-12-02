@@ -1,7 +1,7 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { describe, expect, it, vi } from "vitest";
 import { Exploration } from "../src/exploration.js";
-import type { Person, SignInAnswer } from "../src/person.js";
+import type { SignInAnswer, User } from "../src/user.js";
 import { AT_TEN, type FakeScreen, fakeApp, NO_WAIT, TABLES, tempFolder } from "./helpers/fake-app.js";
 
 const SCREENS: Readonly<Record<string, FakeScreen>> = {
@@ -26,11 +26,11 @@ const FIELDS = [
 /** A home screen that opens sign-in, with something else left to explore. */
 const HOME = { title: "Tables", controls: [{ label: "Account", opens: "signIn" }, { label: "Help" }] };
 
-/** A person who answers `answers` in turn, each once the test lets them. */
-function scriptedPerson(answers: SignInAnswer[]) {
+/** A user who answers `answers` in turn, each once the test lets them. */
+function scriptedUser(answers: SignInAnswer[]) {
   const asked: string[] = [];
   const waiting: (() => void)[] = [];
-  const person: Person = {
+  const user: User = {
     signIn: async () => {
       asked.push("sign in");
       await new Promise<void>((resolve) => waiting.push(resolve));
@@ -41,15 +41,15 @@ function scriptedPerson(answers: SignInAnswer[]) {
       return "Use the guest plan.";
     },
   };
-  /** Lets the person answer the sign-in they are asked next. */
+  /** Lets the user answer the sign-in they are asked next. */
   const answer = async () => {
     await vi.waitFor(() => expect(waiting).not.toHaveLength(0));
     waiting.shift()?.();
   };
-  return { person, asked, answer };
+  return { user, asked, answer };
 }
 
-async function exploring(start: string, person?: Person, screens = SCREENS) {
+async function exploring(start: string, user?: User, screens = SCREENS) {
   const app = fakeApp(screens, start);
   const exploration = new Exploration({
     app,
@@ -58,15 +58,15 @@ async function exploring(start: string, person?: Person, screens = SCREENS) {
     budget: { maxActions: 50, maxActionsWithoutNewScreen: 10 },
     now: AT_TEN,
     settle: NO_WAIT,
-    person,
+    user,
   });
   return { app, exploration };
 }
 
 describe("signing in", () => {
-  it("waits at a password field, reading and capturing nothing, until the person signs in", async () => {
-    const signingIn = scriptedPerson(["signed-in"]);
-    const { app, exploration } = await exploring("home", signingIn.person);
+  it("waits at a password field, reading and capturing nothing, until the user signs in", async () => {
+    const signingIn = scriptedUser(["signed-in"]);
+    const { app, exploration } = await exploring("home", signingIn.user);
     const home = await exploration.look();
     const tapped = exploration.tap({ element: "Account" });
     await vi.waitFor(() => expect(signingIn.asked).toEqual(["sign in"]));
@@ -108,8 +108,8 @@ describe("signing in", () => {
   });
 
   it("asks again when the screen still asks for a password", async () => {
-    const signingIn = scriptedPerson(["signed-in", "skip"]);
-    const { exploration } = await exploring("signIn", signingIn.person);
+    const signingIn = scriptedUser(["signed-in", "skip"]);
+    const { exploration } = await exploring("signIn", signingIn.user);
     const looked = exploration.look();
     await signingIn.answer();
     await signingIn.answer();
@@ -118,8 +118,8 @@ describe("signing in", () => {
   });
 
   it("skips the screen: nothing on it is tried, it isn't asked about again, and nothing is typed on it", async () => {
-    const signingIn = scriptedPerson(["skip"]);
-    const { app, exploration } = await exploring("signIn", signingIn.person);
+    const signingIn = scriptedUser(["skip"]);
+    const { app, exploration } = await exploring("signIn", signingIn.user);
     const looked = exploration.look();
     await signingIn.answer();
     const skipped = await looked;
@@ -127,7 +127,7 @@ describe("signing in", () => {
     expect(skipped.tappables).toEqual([]);
     expect(exploration.untriedLeft).toEqual({ elements: 0, screens: 0 });
     await expect(exploration.type("secret")).rejects.toThrow(/never types on it/);
-    await expect(exploration.tap({ element: "Email" })).rejects.toThrow(/left to the person/);
+    await expect(exploration.tap({ element: "Email" })).rejects.toThrow(/left to the user/);
     await exploration.look();
     expect(app.calls.filter((call) => call.startsWith("type"))).toEqual([]);
     expect(signingIn.asked).toEqual(["sign in"]);
@@ -136,18 +136,18 @@ describe("signing in", () => {
   it.each([
     ["the navigation bar's trailing Cancel", { barButton: { label: "Cancel", opens: "home" } }],
     ["its own close button", { controls: [...FIELDS, { label: "close", opens: "home" }] }],
-  ])("without a person, skips the screen and goes back from it by %s", async (_name, signIn) => {
+  ])("without a user, skips the screen and goes back from it by %s", async (_name, signIn) => {
     const screens = { ...SCREENS, home: HOME, signIn: { title: "Sign in", controls: FIELDS, ...signIn } };
     const { app, exploration } = await exploring("home", undefined, screens);
     expect(await exploration.tap({ element: "Account" })).toMatchObject({ stop: undefined, tappables: [] });
     expect(exploration.skippedSignInUnasked).toBe(true);
-    await expect(exploration.tap({ element: "Email" })).rejects.toThrow(/left to the person/);
+    await expect(exploration.tap({ element: "Email" })).rejects.toThrow(/left to the user/);
     expect(await exploration.back()).toMatchObject({ stop: undefined, screen: { name: "Tables" } });
     expect(app.calls.filter((call) => !call.startsWith("tap") && call !== "screenshot")).toEqual([]);
     expect(app.calls.filter((call) => call.startsWith("tap"))).toHaveLength(2);
   });
 
-  it("without a person, leaves a skipped sign-in tab only by another tab", async () => {
+  it("without a user, leaves a skipped sign-in tab only by another tab", async () => {
     const tabs = [
       { label: "Home", opens: "home" },
       { label: "Account", opens: "signIn" },
@@ -159,8 +159,8 @@ describe("signing in", () => {
     const { app, exploration } = await exploring("home", undefined, screens);
     expect((await exploration.tap({ element: "Account" })).screen.name).toBe("Sign in");
     await expect(exploration.back()).rejects.toThrow(/tap another tab/);
-    await expect(exploration.tap({ element: "Continue" })).rejects.toThrow(/left to the person/);
-    await expect(exploration.tap({ x: 200, y: 220 })).rejects.toThrow(/left to the person/);
+    await expect(exploration.tap({ element: "Continue" })).rejects.toThrow(/left to the user/);
+    await expect(exploration.tap({ x: 200, y: 220 })).rejects.toThrow(/left to the user/);
     expect(await exploration.tap({ element: "Home" })).toMatchObject({
       stop: undefined,
       screen: { name: "Tables" },
@@ -168,7 +168,7 @@ describe("signing in", () => {
     expect(app.calls.filter((call) => call !== "screenshot")).toEqual(["tap 300,770", "tap 100,770"]);
   });
 
-  it("without a person, stops once going back from a skipped screen with no way out has failed three times", async () => {
+  it("without a user, stops once going back from a skipped screen with no way out has failed three times", async () => {
     const signIn = { title: "Sign in", controls: [...FIELDS, { label: "Close account", opens: "home" }] };
     const app = fakeApp({ ...SCREENS, home: HOME, signIn }, "home");
     const swipes: string[] = [];
@@ -189,17 +189,17 @@ describe("signing in", () => {
     expect(swipes).toHaveLength(3);
   });
 
-  it("stops when the wait for the person ends, as at Ctrl+C", async () => {
-    const signingIn = scriptedPerson(["stop"]);
-    const { exploration } = await exploring("signIn", signingIn.person);
+  it("stops when the wait for the user ends, as at Ctrl+C", async () => {
+    const signingIn = scriptedUser(["stop"]);
+    const { exploration } = await exploring("signIn", signingIn.user);
     const looked = exploration.look();
     await signingIn.answer();
     expect((await looked).stop).toEqual({ kind: "interrupted" });
   });
 
-  it("passes the agent's question to the person, and says so when there is no one to ask", async () => {
-    const asking = scriptedPerson([]);
-    const { exploration } = await exploring("home", asking.person);
+  it("passes the agent's question to the user, and says so when there is no one to ask", async () => {
+    const asking = scriptedUser([]);
+    const { exploration } = await exploring("home", asking.user);
     expect(await exploration.ask("Which plan should I pick?")).toBe("Use the guest plan.");
     expect(asking.asked).toEqual(["Which plan should I pick?"]);
     const alone = await exploring("home");

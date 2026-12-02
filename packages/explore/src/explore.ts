@@ -8,11 +8,11 @@ import type { AgentAdapter, Spend } from "./agents.js";
 import { Exploration, type ExploredApp } from "./exploration.js";
 import { explorationInstruction, type Focus } from "./instruction.js";
 import { recordLaunchScreen } from "./launch.js";
-import type { Person } from "./person.js";
 import { serveTools } from "./server.js";
 import type { SettleTiming } from "./settled-screen.js";
 import type { Budget, StopReason } from "./stops.js";
 import { pausingWhileAsked, type TimeLimit, timeLimit } from "./time-limit.js";
+import type { User } from "./user.js";
 
 export const DEFAULT_BUDGET: Budget = { maxActions: 200, maxActionsWithoutNewScreen: 25 };
 /**
@@ -36,14 +36,14 @@ export interface ExploreOptions {
   now?: () => Date;
   settle?: SettleTiming;
   /** Who signs in at a password field and answers the agent; without one, that screen is skipped. */
-  person?: Person | undefined;
+  user?: User | undefined;
 }
 
 export interface ExploreResult {
   stop: StopReason;
   map: ConstellationMap;
   actions: number;
-  /** Whether a sign-in screen was skipped because there was no person to ask. */
+  /** Whether a sign-in screen was skipped because there was no user to ask. */
   skippedSignInUnasked: boolean;
   seconds: number;
   /** Undefined when the agent didn't run or didn't say. */
@@ -64,8 +64,8 @@ export async function explore(options: ExploreOptions): Promise<ExploreResult> {
   const mapFile = path.join(options.mapFolder, MAP_FILE);
   const previous = await readMap(mapFile);
   const limit = timeLimit(options.minutes * 60_000, () => exploration.finish({ kind: "time-up" }));
-  const person = options.person === undefined ? undefined : pausingWhileAsked(options.person, limit);
-  const exploration = new Exploration({ ...options, budget, previous, person });
+  const user = options.user === undefined ? undefined : pausingWhileAsked(options.user, limit);
+  const exploration = new Exploration({ ...options, budget, previous, user });
   const interrupt = () => exploration.finish({ kind: "interrupted" });
   if (options.signal?.aborted === true) interrupt();
   options.signal?.addEventListener("abort", interrupt);

@@ -1,6 +1,6 @@
-import type { Person } from "./person.js";
+import type { User } from "./user.js";
 
-/** A time limit that can be paused, so time spent waiting for the person isn't counted. */
+/** A time limit that can be paused, so time spent waiting for the user isn't counted. */
 export interface TimeLimit {
   start(): void;
   pause(): void;
@@ -44,8 +44,8 @@ export function timeLimit(ms: number, onEnd: () => void): TimeLimit {
   };
 }
 
-/** The person, with the time limit paused while exploring waits for them. */
-export function pausingWhileAsked(person: Person, limit: TimeLimit): Person {
+/** The user, with the time limit paused while exploring waits for them. */
+export function pausingWhileAsked(user: User, limit: TimeLimit): User {
   const paused = async <T>(wait: () => Promise<T>) => {
     limit.pause();
     try {
@@ -55,7 +55,7 @@ export function pausingWhileAsked(person: Person, limit: TimeLimit): Person {
     }
   };
   return {
-    signIn: (signal) => paused(() => person.signIn(signal)),
-    ask: (question, signal) => paused(() => person.ask(question, signal)),
+    signIn: (signal) => paused(() => user.signIn(signal)),
+    ask: (question, signal) => paused(() => user.ask(question, signal)),
   };
 }

@@ -1,8 +1,8 @@
 import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
-import { InputClosed, type Terminal, terminalQuestion } from "./person.js";
 import { isTooLongToShow, LONGEST_SHOWN, shownCommand } from "./shown-command.js";
+import { InputClosed, type Terminal, terminalQuestion } from "./user.js";
 
 /** The option that lets the token command run for one run, without asking and without remembering. */
 export const ALLOW_TOKEN_COMMAND = "allow-token-command";
@@ -15,14 +15,14 @@ export interface TokenCommandApproval {
   /** Where approvals are remembered: Constellation's own folder, never the project, which a stranger may have written. */
   cacheFolder: string;
   isAllowedForThisRun: boolean;
-  /** Where the person is asked; without one, a command not yet approved doesn't run. */
+  /** Where the user is asked; without one, a command not yet approved doesn't run. */
   terminal: Terminal | undefined;
   signal: AbortSignal;
 }
 
 /**
  * Resolves when the project's token command may run: allowed for this run, approved before for this folder, or
- * approved now by the person, which is remembered. Otherwise it fails, and the command never runs. A command too
+ * approved now by the user, which is remembered. Otherwise it fails, and the command never runs. A command too
  * long to show whole is never asked about.
  */
 export async function approveTokenCommand(command: string, approval: TokenCommandApproval): Promise<void> {
@@ -34,7 +34,7 @@ export async function approveTokenCommand(command: string, approval: TokenComman
   if (approvals[folder] === command) return;
   if (isTooLongToShow(command)) throw new Error(tooLong(command));
   if (terminal === undefined) throw new Error(noTerminal());
-  if (!(await personApproves(command, terminal, signal))) throw new Error(notRun());
+  if (!(await userApproves(command, terminal, signal))) throw new Error(notRun());
   await mkdir(cacheFolder, { recursive: true });
   await writeFile(file, `${JSON.stringify({ ...approvals, [folder]: command }, null, 2)}\n`);
 }
@@ -56,7 +56,7 @@ const ANSWERS: ReadonlyMap<string, boolean> = new Map([
 ]);
 
 /** Asks until the answer is y or n; closed input (Ctrl+D) is a no, and Ctrl+C stops with the signal's reason. */
-async function personApproves(command: string, terminal: Terminal, signal: AbortSignal): Promise<boolean> {
+async function userApproves(command: string, terminal: Terminal, signal: AbortSignal): Promise<boolean> {
   const ask = terminalQuestion(terminal);
   try {
     for (;;) {
@@ -70,7 +70,7 @@ async function personApproves(command: string, terminal: Terminal, signal: Abort
   }
 }
 
-// A file that is missing, or isn't a list of approvals, remembers nothing: the person is asked again.
+// A file that is missing, or isn't a list of approvals, remembers nothing: the user is asked again.
 async function readApprovals(file: string): Promise<Readonly<Record<string, string>>> {
   try {
     return approvalsSchema.parse(JSON.parse(await readFile(file, "utf8")));

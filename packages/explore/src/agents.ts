@@ -39,7 +39,7 @@ export const MAX_COST_USD = 5;
 // Distinct from any server the user installed, so the run's config never merges into theirs.
 const SERVER_NAME = "constellation";
 const TOKEN_VARIABLE = "CONSTELLATION_MCP_TOKEN";
-/** A tool call waits while the person signs in or answers, so it may take minutes. */
+/** A tool call waits while the user signs in or answers, so it may take minutes. */
 const TOOL_TIMEOUT_SECONDS = 3600;
 const CLAUDE_MCP_CONFIG = "constellation-mcp.json";
 const CLAUDE_SETTINGS = "constellation-settings.json";

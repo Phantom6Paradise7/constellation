@@ -1,6 +1,6 @@
 import { createInterface } from "node:readline/promises";
 import type { Readable, Writable } from "node:stream";
-import type { Person, SignInAnswer } from "@codual/constellation-explore";
+import type { SignInAnswer, User } from "@codual/constellation-explore";
 
 export const SIGN_IN_PROMPT =
   "\nSign in on the simulator. When you're fully signed in, press Enter. Press S to skip this screen. ";
@@ -42,8 +42,8 @@ export function terminalQuestion({ input, output, onInterrupt }: Terminal) {
   };
 }
 
-/** The person at the terminal: asked to sign in on the simulator, or to answer the agent. */
-export function terminalPerson(terminal: Terminal): Person {
+/** The user at the terminal: asked to sign in on the simulator, or to answer the agent. */
+export function askInTerminal(terminal: Terminal): User {
   const question = terminalQuestion(terminal);
   return {
     signIn: async (signal) => {

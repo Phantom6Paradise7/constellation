@@ -11,7 +11,7 @@ export const TOOL_NAMES = ["look", "tap", "back", "type", "ask", "done"] as cons
 
 const MAX_TEXT_LENGTH = 500;
 const MAX_QUESTION_LENGTH = 200;
-/** One line of plain text, so a question can't move the cursor or restyle the person's terminal. */
+/** One line of plain text, so a question can't move the cursor or restyle the user's terminal. */
 const PLAIN_LINE = /^[^\p{Cc}]+$/u;
 /** How a reason to stop early starts: the agent can't go on, say because sign-in is needed or what's left is risky. */
 export const BLOCKED = "blocked:";
@@ -68,12 +68,12 @@ export function registerTools(server: McpServer, exploration: Exploration): void
     "ask",
     {
       description:
-        "Asks the person running the exploration one short question, in their terminal, and waits for the answer.",
+        "Asks the user running the exploration one short question, in their terminal, and waits for the answer.",
       inputSchema: z.strictObject({
         question: z.string().max(MAX_QUESTION_LENGTH).regex(PLAIN_LINE, "Ask in one line of plain text."),
       }),
     },
-    ({ question }) => answerText(async () => `The person answered: ${await exploration.ask(question)}`),
+    ({ question }) => answerText(async () => `The user answered: ${await exploration.ask(question)}`),
   );
   server.registerTool(
     "done",

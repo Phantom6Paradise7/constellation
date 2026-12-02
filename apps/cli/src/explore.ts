@@ -13,9 +13,9 @@ import {
 } from "@codual/constellation-explore";
 import { z } from "zod";
 import { projectFolder } from "./folder.js";
-import { terminalPerson } from "./person.js";
 import { cacheFolder, runnerFor } from "./runner.js";
 import { ALLOW_TOKEN_COMMAND, approveTokenCommand } from "./token-command-approval.js";
+import { askInTerminal } from "./user.js";
 
 const MAX_MINUTES = 240;
 const MINUTES_ERROR = `--minutes must be a number above 0, up to ${MAX_MINUTES}.`;
@@ -85,7 +85,7 @@ export async function explore(args: readonly string[]): Promise<void> {
         focus,
         minutes,
         signal: stop.signal,
-        person: terminal === undefined ? undefined : terminalPerson(terminal),
+        user: terminal === undefined ? undefined : askInTerminal(terminal),
       });
       process.stdout.write(`\n${formatSummary(result)}\n`);
       await checkCode(folder, mapFolder);
