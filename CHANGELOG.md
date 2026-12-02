@@ -35,3 +35,6 @@ and versions follow [Semantic Versioning](https://semver.org/).
   in `createRunner({ secretVariables })` when an app is built. Other variables are still saved when an app is built.
   Older versions may have saved any of them: deleting the runner's whole cache folder while nothing is running clears
   them, and the next builds start fresh.
+  Sign-in checks shared by Codual's tools: `isPasswordField` and `hasPasswordField` find a password field by its
+  element type, and `checkTyping(text, screen, { into })` says why text may not be typed (`"password-field"` or
+  `"field-hop"`).

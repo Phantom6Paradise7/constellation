@@ -10,13 +10,16 @@ import {
 } from "@codual/constellation-core";
 import {
   centerOf,
+  checkTyping,
   elementName,
   findElement,
+  hasPasswordField,
   type Point,
   type RunningApp,
   type ScreenElement,
+  type TypingRefusal,
 } from "@codual/runner";
-import { asksToSignIn, backButton, screenSize, sheetGrabber } from "./elements.js";
+import { backButton, screenSize, sheetGrabber } from "./elements.js";
 import { ignoringNumbers, namesFromLinks, screenFingerprint, screenName, UNTITLED } from "./fingerprint.js";
 import { type Frontier, nearestFrontier, nothingUntried } from "./frontier.js";
 import { captureImage } from "./images.js";
@@ -100,8 +103,11 @@ interface Step {
 // Where a sheet without a handle is dragged down to dismiss it, as shares of the screen's height.
 const DISMISS_FROM = 0.6;
 const DISMISS_TO = 0.95;
-/** Return or tab followed by more text: the rest could land in a field the next screen focuses, such as a password. */
-const TEXT_AFTER_FIELD_HOP = /[\n\r\t][\s\S]/;
+const TYPING_REFUSALS: Record<TypingRefusal, string> = {
+  "field-hop":
+    "Type one field at a time: nothing may follow a return or tab, since it could go into another field.",
+  "password-field": "This screen has a password field, and Constellation never types on it.",
+};
 /** The link from a sign-in screen to the screen the person reached by signing in. */
 const SIGNED_IN: Pick<Step, "trigger" | "kind"> = { trigger: "Sign in yourself", kind: "other" };
 
@@ -181,22 +187,16 @@ export class Exploration {
 
   /** Types into the focused field; never on a screen with a password field, nor past a return or tab. */
   type(text: string): Promise<Sighting> {
-    if (TEXT_AFTER_FIELD_HOP.test(text)) {
-      return Promise.reject(
-        new Error(
-          "Type one field at a time: nothing may follow a return or tab, since it could go into another field.",
-        ),
-      );
-    }
+    // The text alone decides this one, so it is refused before taking a turn, even once exploring has stopped.
+    if (checkTyping(text, []) === "field-hop") return Promise.reject(new Error(TYPING_REFUSALS["field-hop"]));
     return this.act(() => ({
       trigger: ignoringNumbers(`Type ${JSON.stringify(text)}`),
       kind: "other",
       tappable: this.focusedField,
       perform: async () => {
         // Read live: the app may have moved to a sign-in screen since the last look.
-        if (asksToSignIn(await this.options.app.describeScreen())) {
-          throw new Error("This screen has a password field, and Constellation never types on it.");
-        }
+        const refusal = checkTyping(text, await this.options.app.describeScreen());
+        if (refusal !== undefined) throw new Error(TYPING_REFUSALS[refusal]);
         await this.options.app.typeText(text);
       },
     }));
@@ -297,7 +297,7 @@ export class Exploration {
   /** At a password field, waits for the person to sign in; elsewhere, the sighting as it is. */
   private async passSignIn(sighting: Sighting): Promise<Sighting> {
     const waits = this.stop === undefined && !this.leftToPerson.has(sighting.screen.id);
-    return waits && asksToSignIn(sighting.elements) ? this.waitForSignIn(sighting) : sighting;
+    return waits && hasPasswordField(sighting.elements) ? this.waitForSignIn(sighting) : sighting;
   }
 
   /**

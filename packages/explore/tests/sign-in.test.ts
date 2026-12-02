@@ -87,6 +87,8 @@ describe("signing in", () => {
     }
     await exploration.type("a@b.c\n");
     expect(app.calls.filter((call) => call.startsWith("type"))).toEqual(["type a@b.c\n"]);
+    exploration.finish({ kind: "all-tried" });
+    await expect(exploration.type("a@b.c\nabc")).rejects.toThrow(/nothing may follow a return or tab/);
   });
 
   it("never types once the app has moved to a password field since the last look", async () => {

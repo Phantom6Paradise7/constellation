@@ -56,6 +56,28 @@ except the ones named in `createRunner({ name, secretVariables: ["MY_TOKEN"] })`
 is still saved in the cache when your app is built.** Older versions may have saved any of them: deleting the whole
 cache folder while nothing is running clears them, and the next builds start fresh.
 
+## Sign-in
+
+Codual's tools never type passwords: at a sign-in screen they ask the person to sign in on the simulator. The
+runner gives them the same checks, so they all behave alike.
+
+```ts
+import { checkTyping, hasPasswordField } from "@codual/runner";
+
+const screen = await helper.describeScreen();
+if (hasPasswordField(screen)) {
+  // ask the person to sign in on the simulator
+}
+const refusal = checkTyping("hello", screen); // "password-field", "field-hop" or undefined
+```
+
+A password field is known by its element type (`isPasswordField`), whatever its label says. `checkTyping` refuses
+text after a return or tab, since it could reach the next field (`"field-hop"`), and any typing on a screen with a
+password field (`"password-field"`). Pass `{ into: field }`, one of this
+screen's own elements, to allow a plain text field beside a password field, with no return or tab at all; a
+password field, or a field that isn't on this screen, is refused. Read the screen just before typing. If you only
+know the element that was tapped earlier, check `isPasswordField(target)` yourself first.
+
 ## Platforms
 
 iOS, on the iOS Simulator, today.

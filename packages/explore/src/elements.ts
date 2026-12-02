@@ -32,10 +32,6 @@ export function appContent(elements: readonly ScreenElement[]): ScreenElement[] 
   return keep(elements);
 }
 
-/** A password field means the screen asks to sign in. */
-export const asksToSignIn = (elements: readonly ScreenElement[]) =>
-  allElements(elements).some((element) => element.role === "secureTextField");
-
 /** The navigation bar's leading button, which goes back on a pushed screen. */
 export function backButton(elements: readonly ScreenElement[]): ScreenElement | undefined {
   const width = screenSize(elements).width;
