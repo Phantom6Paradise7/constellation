@@ -29,7 +29,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - `constellation explore` never types a password. At a screen with a password field it waits while you sign in on
   the simulator yourself, then carries on (Enter) or skips that screen (S); nothing is captured meanwhile.
   Ctrl+C stops and keeps the map so far. Without a terminal it stops there. The agent can also `ask` you one short question.
-- `@codual/runner` 0.2.0 (unreleased): `openApp(folder, { launch: { arguments, environment } })` launches the app
+- `@codual/runner` 0.2.0: `openApp(folder, { launch: { arguments, environment } })` launches the app
   with arguments and environment variables; installs keep the app already there, and what it stored.
   Xcode no longer saves the terminal's environment when the UI-test helper is built or run, nor the variables named
   in `createRunner({ secretVariables })` when an app is built. Other variables are still saved when an app is built.
