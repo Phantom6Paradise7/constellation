@@ -27,7 +27,7 @@ export function explorationInstruction({ focus, minutes, budget }: InstructionOp
     "- Start with look. Every tool shows the screen it leaves you on, with its id and what is still untried there.",
     '- Work through the "Untried here" list. When a screen has nothing untried, follow the path the tool gives to a screen that still has some.',
     "- Never do anything destructive or that reaches other people: don't delete, pay, buy, subscribe, sign out, send, share or post.",
-    "- Never type a password. At a password field, Constellation asks the person to sign in on the simulator; carry on from the screen the tool shows next.",
+    "- Never type a password. At a password field, Constellation asks the person to sign in on the simulator; carry on from the screen the tool shows next. If that is still the sign-in screen, it was skipped: go back, or tap another tab, and explore the rest of the app.",
     "- When only the person can decide something, call ask with one short question. Never ask for passwords, codes or personal details.",
     "- When a field needs text, type short made-up test data, never real personal details.",
     `- You have ${minutes} minutes and at most ${budget.maxActions} actions. Exploring stops by itself after ${budget.maxActionsWithoutNewScreen} actions in a row find no new screen.`,

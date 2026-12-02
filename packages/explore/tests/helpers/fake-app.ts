@@ -14,17 +14,25 @@ export interface FakeControl {
   opens?: string;
 }
 
-/** A fake screen: a title and a column of controls; `backButton` adds a navigation bar with a Back button. */
+/**
+ * A fake screen: a title and a column of controls; `backButton` adds a navigation bar with a Back button, `barButton`
+ * one with a trailing button, and `tabs` a tab bar.
+ */
 export interface FakeScreen {
   title: string;
   controls: readonly FakeControl[];
   backButton?: boolean;
+  barButton?: FakeControl;
+  tabs?: readonly FakeControl[];
 }
 
 const WIDTH = 400;
 const HEIGHT = 800;
 const ROW_HEIGHT = 50;
 const FIRST_ROW_Y = 100;
+const TAB_BAR_HEIGHT = 60;
+const TAB_BAR_Y = HEIGHT - TAB_BAR_HEIGHT;
+const TRAILING_X = (WIDTH * 2) / 3;
 
 export interface FakeApp extends ExploredApp {
   /** Every call the app got, such as "tap 200,125", "swipe" or "screenshot". */
@@ -65,8 +73,8 @@ export function fakeApp(
     tap: async (x, y) => {
       calls.push(`tap ${x},${y}`);
       if (screen().backButton === true && y < FIRST_ROW_Y && x < WIDTH / 3) history.pop();
-      const control = screen().controls[Math.floor((y - FIRST_ROW_Y) / ROW_HEIGHT)];
-      if (control?.opens !== undefined && y >= FIRST_ROW_Y) history.push(control.opens);
+      const control = controlAt(screen(), x, y);
+      if (control?.opens !== undefined) history.push(control.opens);
     },
     swipe: async () => {
       calls.push("swipe");
@@ -78,18 +86,43 @@ export function fakeApp(
   };
 }
 
-function elementsOf({ title, controls, backButton }: FakeScreen): ScreenElement[] {
+/** The control a tap at the point presses: the bar's trailing button, a tab, or a row. */
+function controlAt({ controls, barButton, tabs = [] }: FakeScreen, x: number, y: number) {
+  if (y < FIRST_ROW_Y) return x > TRAILING_X ? barButton : undefined;
+  if (y >= TAB_BAR_Y) return tabs[Math.floor(x / (WIDTH / tabs.length))];
+  return controls[Math.floor((y - FIRST_ROW_Y) / ROW_HEIGHT)];
+}
+
+const button = (label: string, frame: ScreenElement["frame"]): ScreenElement => ({
+  role: "button",
+  label,
+  frame,
+  children: [],
+});
+
+function elementsOf({ title, controls, backButton, barButton, tabs = [] }: FakeScreen): ScreenElement[] {
+  const barButtons = [
+    ...(backButton === true ? [button("Back", [8, 50, 60, 30])] : []),
+    ...(barButton === undefined ? [] : [button(barButton.label, [TRAILING_X + 8, 50, 60, 30])]),
+  ];
   const bar: ScreenElement[] =
-    backButton === true
-      ? [
-          {
-            role: "navigationBar",
-            label: title,
-            frame: [0, 40, WIDTH, 50],
-            children: [{ role: "button", label: "Back", frame: [8, 50, 60, 30], children: [] }],
-          },
-        ]
+    barButtons.length > 0
+      ? [{ role: "navigationBar", label: title, frame: [0, 40, WIDTH, 50], children: barButtons }]
       : [{ role: "text", label: title, frame: [20, 50, 200, 40], children: [] }];
+  const tabWidth = WIDTH / Math.max(tabs.length, 1);
+  const tabBar: ScreenElement[] =
+    tabs.length === 0
+      ? []
+      : [
+          {
+            role: "tabBar",
+            label: "Tab Bar",
+            frame: [0, TAB_BAR_Y, WIDTH, TAB_BAR_HEIGHT],
+            children: tabs.map(({ label }, index) =>
+              button(label, [index * tabWidth, TAB_BAR_Y, tabWidth, TAB_BAR_HEIGHT]),
+            ),
+          },
+        ];
   const rows = controls.map(
     ({ label, role }, index): ScreenElement => ({
       role: role ?? "button",
@@ -98,7 +131,14 @@ function elementsOf({ title, controls, backButton }: FakeScreen): ScreenElement[
       children: [],
     }),
   );
-  return [{ role: "application", label: "Fake", frame: [0, 0, WIDTH, HEIGHT], children: [...bar, ...rows] }];
+  return [
+    {
+      role: "application",
+      label: "Fake",
+      frame: [0, 0, WIDTH, HEIGHT],
+      children: [...bar, ...rows, ...tabBar],
+    },
+  ];
 }
 
 /**

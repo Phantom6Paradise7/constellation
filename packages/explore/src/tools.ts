@@ -51,7 +51,7 @@ export function registerTools(server: McpServer, exploration: Exploration): void
     "back",
     {
       description:
-        "Goes back: taps the navigation bar's back button, or else drags a sheet down. Then shows the screen.",
+        "Goes back: taps the navigation bar's back button, or else drags a sheet down; on a skipped sign-in screen, taps its Cancel, Close, Done or Not now button first. Then shows the screen.",
       inputSchema: NO_INPUT,
     },
     () => answer(() => exploration.back()),

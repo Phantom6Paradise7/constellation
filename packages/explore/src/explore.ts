@@ -35,7 +35,7 @@ export interface ExploreOptions {
   signal?: AbortSignal;
   now?: () => Date;
   settle?: SettleTiming;
-  /** Who signs in at a password field and answers the agent; without one, exploring stops there. */
+  /** Who signs in at a password field and answers the agent; without one, that screen is skipped. */
   person?: Person | undefined;
 }
 
@@ -43,6 +43,8 @@ export interface ExploreResult {
   stop: StopReason;
   map: ConstellationMap;
   actions: number;
+  /** Whether a sign-in screen was skipped because there was no person to ask. */
+  skippedSignInUnasked: boolean;
   seconds: number;
   /** Undefined when the agent didn't run or didn't say. */
   spend: Spend | undefined;
@@ -99,6 +101,7 @@ async function finishRun(
     stop,
     map,
     actions: exploration.actions,
+    skippedSignInUnasked: exploration.skippedSignInUnasked,
     seconds: Math.round((Date.now() - startedAt) / 1000),
     spend: run?.spend,
     mapFile,

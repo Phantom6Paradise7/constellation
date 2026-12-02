@@ -19,7 +19,7 @@ import {
   type ScreenElement,
   type TypingRefusal,
 } from "@codual/runner";
-import { backButton, screenSize, sheetGrabber } from "./elements.js";
+import { backButton, dismissButton, hasTabBar, isTabButton, screenSize, sheetGrabber } from "./elements.js";
 import { ignoringNumbers, namesFromLinks, screenFingerprint, screenName, UNTITLED } from "./fingerprint.js";
 import { type Frontier, nearestFrontier, nothingUntried } from "./frontier.js";
 import { captureImage } from "./images.js";
@@ -88,7 +88,7 @@ export interface ExplorationOptions {
   previous?: ConstellationMap | undefined;
   now?: () => Date;
   settle?: SettleTiming;
-  /** Who signs in and answers the agent's questions; without one, exploring stops at a password field. */
+  /** Who signs in and answers the agent's questions; without one, a screen with a password field is skipped. */
   person?: Person | undefined;
 }
 
@@ -108,6 +108,11 @@ const TYPING_REFUSALS: Record<TypingRefusal, string> = {
     "Type one field at a time: nothing may follow a return or tab, since it could go into another field.",
   "password-field": "This screen has a password field, and Constellation never types on it.",
 };
+const SIGN_IN_REFUSAL =
+  "This sign-in screen is left to the person: only a tab in its tab bar can be tapped. Go back, or tap another tab, to explore elsewhere.";
+const SIGN_IN_TAB_REFUSAL = "Nothing goes back from this sign-in screen: tap another tab to leave it.";
+/** Without a person, how many steps in a row may start and end on a skipped sign-in screen: then there is no way back. */
+const MAX_STEPS_STUCK_AT_SIGN_IN = 3;
 /** The link from a sign-in screen to the screen the person reached by signing in. */
 const SIGNED_IN: Pick<Step, "trigger" | "kind"> = { trigger: "Sign in yourself", kind: "other" };
 
@@ -130,6 +135,8 @@ export class Exploration {
   private readonly screensWithItems = new Set<string>();
   /** Sign-in screens left to the person, signed in or skipped: nothing on them is tried or asked about again. */
   private readonly leftToPerson = new Set<string>();
+  private hasSkippedSignInUnasked = false;
+  private stepsStuckAtSignIn = 0;
   /** Aborted once exploring stops, so a question left waiting for the person ends too. */
   private readonly stopping = new AbortController();
 
@@ -154,30 +161,42 @@ export class Exploration {
     return this.inTurn(async () => {
       const first = await this.record();
       await atFirstScreen();
-      return this.passSignIn(first);
+      const passed = await this.passSignIn(first);
+      // Nothing on a skipped sign-in screen is tapped, so one the app opens on leaves nothing to explore.
+      if (this.hasSkippedSignInUnasked) this.finish({ kind: "sign-in" });
+      return { ...passed, stop: this.stop };
     });
   }
 
   /** Taps an element or a point; refuses a risky element, however it is reached. */
   tap(target: TapTarget): Promise<Sighting> {
     return this.act(({ screen, elements }) => {
-      if (this.leftToPerson.has(screen.id)) {
-        throw new Error("This sign-in screen is left to the person. Go back to explore elsewhere.");
-      }
-      if (!("element" in target))
-        return this.tapStep(elements, target, tappableAt(elements, target), "other");
-      const element = findElement(elements, target.element);
-      return this.tapStep(elements, centerOf(element), controlAround(elements, element), "other");
+      const { point, control } = tapOn(elements, target);
+      const leavesByTab = control !== undefined && isTabButton(elements, control);
+      if (this.leftToPerson.has(screen.id) && !leavesByTab) throw new Error(SIGN_IN_REFUSAL);
+      return this.tapStep(elements, point, control, "other");
     });
   }
 
-  /** Taps the navigation bar's back button, or else drags a sheet down by its handle (or its middle). */
+  /**
+   * Taps the navigation bar's back button, or else drags a sheet down by its handle (or its middle). A sign-in screen
+   * left to the person may have neither, so its own Cancel, Close, Done or Not now button is tapped before dragging.
+   */
   back(): Promise<Sighting> {
-    return this.act(({ elements }) => {
-      const button = backButton(elements);
+    return this.act(({ screen, elements }) => {
+      const dismiss = this.leftToPerson.has(screen.id) ? dismissButton(elements) : undefined;
+      const button = backButton(elements) ?? dismiss;
       if (button !== undefined) return this.tapStep(elements, centerOf(button), button, "back");
       const { width, height } = screenSize(elements);
       const grabber = sheetGrabber(elements);
+      // A tab has nothing to go back to, and dragging it down would only count as a failed way out.
+      if (
+        dismiss === undefined &&
+        this.leftToPerson.has(screen.id) &&
+        grabber === undefined &&
+        hasTabBar(elements)
+      )
+        throw new Error(SIGN_IN_TAB_REFUSAL);
       const from = grabber === undefined ? { x: width / 2, y: height * DISMISS_FROM } : centerOf(grabber);
       const to = { x: from.x, y: height * DISMISS_TO };
       const perform = () => this.options.app.swipe(from, to);
@@ -220,6 +239,11 @@ export class Exploration {
 
   get actions(): number {
     return this.progress.actions;
+  }
+
+  /** Whether a sign-in screen was skipped because no one was there to ask. */
+  get skippedSignInUnasked(): boolean {
+    return this.hasSkippedSignInUnasked;
   }
 
   /** How many elements are still untried, over how many screens. */
@@ -281,6 +305,9 @@ export class Exploration {
       const after = await this.passSignIn(await this.recordFrom(before, step));
       this.progress.actionsWithoutNewScreen =
         after.view === "new" ? 0 : this.progress.actionsWithoutNewScreen + 1;
+      const isStuck = this.isSkippedUnasked(before) && this.isSkippedUnasked(after);
+      this.stepsStuckAtSignIn = isStuck ? this.stepsStuckAtSignIn + 1 : 0;
+      if (this.stepsStuckAtSignIn >= MAX_STEPS_STUCK_AT_SIGN_IN) this.finish({ kind: "sign-in" });
       const overBudget = budgetStop(this.progress, this.options.budget);
       if (overBudget !== undefined) this.finish(overBudget);
       // Checked only after an action, so a first screen with nothing to tap yet (a splash) doesn't end the run.
@@ -302,18 +329,16 @@ export class Exploration {
 
   /**
    * Hands the app to the person, who signs in on the simulator. Nothing on screen is read or captured until they
-   * answer: then exploring carries on from the screen they reached, skips this one, or stops.
+   * answer: then exploring carries on from the screen they reached, skips this one, or stops. With no one to ask,
+   * the screen is skipped.
    */
   private async waitForSignIn(atSignIn: Sighting): Promise<Sighting> {
     const { person } = this.options;
-    if (person === undefined) {
-      this.finish({ kind: "sign-in" });
-    } else {
-      const answer = await person.signIn(this.stopping.signal);
-      if (answer === "signed-in") return this.afterSignIn(atSignIn);
-      if (answer === "skip") this.leftToPerson.add(atSignIn.screen.id);
-      else this.finish({ kind: "interrupted" });
-    }
+    if (person === undefined) this.hasSkippedSignInUnasked = true;
+    const answer = person === undefined ? "skip" : await person.signIn(this.stopping.signal);
+    if (answer === "signed-in") return this.afterSignIn(atSignIn);
+    if (answer === "skip") this.leftToPerson.add(atSignIn.screen.id);
+    else this.finish({ kind: "interrupted" });
     this.current = this.sighting(atSignIn.screen, { ...atSignIn, tappables: this.inView(atSignIn) });
     return this.current;
   }
@@ -361,6 +386,10 @@ export class Exploration {
       tappables: this.inView({ screen: recorded, tappables }),
     });
     return this.current;
+  }
+
+  private isSkippedUnasked({ screen }: Sighting): boolean {
+    return this.options.person === undefined && this.leftToPerson.has(screen.id);
   }
 
   /** What can be tried in view: nothing on a screen left to the person. */
@@ -460,6 +489,16 @@ export class Exploration {
     this.queue = result.catch(() => undefined);
     return result;
   }
+}
+
+/** Where a tap on `target` lands, and the control it presses there, if any. */
+function tapOn(
+  elements: readonly ScreenElement[],
+  target: TapTarget,
+): { point: Point; control: ScreenElement | undefined } {
+  if (!("element" in target)) return { point: target, control: tappableAt(elements, target) };
+  const element = findElement(elements, target.element);
+  return { point: centerOf(element), control: controlAround(elements, element) };
 }
 
 const linkKey = (from: string, to: string, trigger: string) => JSON.stringify([from, to, trigger]);

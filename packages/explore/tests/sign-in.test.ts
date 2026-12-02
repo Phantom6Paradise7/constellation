@@ -18,6 +18,14 @@ const SCREENS: Readonly<Record<string, FakeScreen>> = {
   account: { title: "Account", controls: [{ label: "Notifications" }] },
 };
 
+const FIELDS = [
+  { label: "Email", role: "textField" },
+  { label: "Password", role: "secureTextField" },
+  { label: "Continue" },
+];
+/** A home screen that opens sign-in, with something else left to explore. */
+const HOME = { title: "Tables", controls: [{ label: "Account", opens: "signIn" }, { label: "Help" }] };
+
 /** A person who answers `answers` in turn, each once the test lets them. */
 function scriptedPerson(answers: SignInAnswer[]) {
   const asked: string[] = [];
@@ -41,8 +49,8 @@ function scriptedPerson(answers: SignInAnswer[]) {
   return { person, asked, answer };
 }
 
-async function exploring(start: string, person?: Person) {
-  const app = fakeApp(SCREENS, start);
+async function exploring(start: string, person?: Person, screens = SCREENS) {
+  const app = fakeApp(screens, start);
   const exploration = new Exploration({
     app,
     appName: "Tables",
@@ -123,6 +131,62 @@ describe("signing in", () => {
     await exploration.look();
     expect(app.calls.filter((call) => call.startsWith("type"))).toEqual([]);
     expect(signingIn.asked).toEqual(["sign in"]);
+  });
+
+  it.each([
+    ["the navigation bar's trailing Cancel", { barButton: { label: "Cancel", opens: "home" } }],
+    ["its own close button", { controls: [...FIELDS, { label: "close", opens: "home" }] }],
+  ])("without a person, skips the screen and goes back from it by %s", async (_name, signIn) => {
+    const screens = { ...SCREENS, home: HOME, signIn: { title: "Sign in", controls: FIELDS, ...signIn } };
+    const { app, exploration } = await exploring("home", undefined, screens);
+    expect(await exploration.tap({ element: "Account" })).toMatchObject({ stop: undefined, tappables: [] });
+    expect(exploration.skippedSignInUnasked).toBe(true);
+    await expect(exploration.tap({ element: "Email" })).rejects.toThrow(/left to the person/);
+    expect(await exploration.back()).toMatchObject({ stop: undefined, screen: { name: "Tables" } });
+    expect(app.calls.filter((call) => !call.startsWith("tap") && call !== "screenshot")).toEqual([]);
+    expect(app.calls.filter((call) => call.startsWith("tap"))).toHaveLength(2);
+  });
+
+  it("without a person, leaves a skipped sign-in tab only by another tab", async () => {
+    const tabs = [
+      { label: "Home", opens: "home" },
+      { label: "Account", opens: "signIn" },
+    ];
+    const screens = {
+      home: { title: "Tables", controls: [{ label: "Help" }], tabs },
+      signIn: { title: "Sign in", controls: FIELDS, tabs },
+    };
+    const { app, exploration } = await exploring("home", undefined, screens);
+    expect((await exploration.tap({ element: "Account" })).screen.name).toBe("Sign in");
+    await expect(exploration.back()).rejects.toThrow(/tap another tab/);
+    await expect(exploration.tap({ element: "Continue" })).rejects.toThrow(/left to the person/);
+    await expect(exploration.tap({ x: 200, y: 220 })).rejects.toThrow(/left to the person/);
+    expect(await exploration.tap({ element: "Home" })).toMatchObject({
+      stop: undefined,
+      screen: { name: "Tables" },
+    });
+    expect(app.calls.filter((call) => call !== "screenshot")).toEqual(["tap 300,770", "tap 100,770"]);
+  });
+
+  it("without a person, stops once going back from a skipped screen with no way out has failed three times", async () => {
+    const signIn = { title: "Sign in", controls: [...FIELDS, { label: "Close account", opens: "home" }] };
+    const app = fakeApp({ ...SCREENS, home: HOME, signIn }, "home");
+    const swipes: string[] = [];
+    const exploration = new Exploration({
+      // A full-screen sign-in that can't be dragged away.
+      app: { ...app, swipe: async () => void swipes.push("swipe") },
+      appName: "Tables",
+      mapFolder: await tempFolder(),
+      budget: { maxActions: 50, maxActionsWithoutNewScreen: 10 },
+      settle: NO_WAIT,
+    });
+    await exploration.tap({ element: "Account" });
+    expect((await exploration.back()).stop).toBeUndefined();
+    expect((await exploration.back()).stop).toBeUndefined();
+    expect((await exploration.back()).stop).toEqual({ kind: "sign-in" });
+    expect((await exploration.back()).stop).toEqual({ kind: "sign-in" });
+    expect(app.calls.filter((call) => call !== "screenshot")).toEqual(["tap 200,120"]);
+    expect(swipes).toHaveLength(3);
   });
 
   it("stops when the wait for the person ends, as at Ctrl+C", async () => {

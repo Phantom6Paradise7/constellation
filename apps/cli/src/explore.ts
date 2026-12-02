@@ -78,11 +78,6 @@ export async function explore(args: readonly string[]): Promise<void> {
       });
       process.stdout.write(`\n${formatSummary(result)}\n`);
       await checkCode(folder, mapFolder);
-      if (result.stop.kind === "sign-in") {
-        process.stdout.write(
-          `There was no terminal to ask you to sign in. Sign in once in the app on ${runner.simulatorName} (open it in Simulator), or set a token in constellation.json, then explore again.\n`,
-        );
-      }
       if (result.agentError !== undefined) throw new Error(result.agentError);
     } finally {
       await running.close();

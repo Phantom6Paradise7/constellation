@@ -237,9 +237,9 @@ describe("Exploration", () => {
     expect((await exploration.type("ABC")).stop).toEqual({ kind: "actions-spent" });
   });
 
-  it("stops at a screen that asks to sign in", async () => {
+  it("stops at a sign-in screen the app opens on", async () => {
     const { exploration } = await exploring("signIn");
-    expect((await exploration.look()).stop).toEqual({ kind: "sign-in" });
+    expect((await exploration.firstLook(async () => undefined)).stop).toEqual({ kind: "sign-in" });
   });
 
   it("carries on from an earlier run's map: known screens, links and what was tried", async () => {

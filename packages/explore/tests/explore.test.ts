@@ -117,8 +117,54 @@ describe("explore with a scripted agent over the MCP server", () => {
   it("doesn't start the agent when the first screen asks to sign in", async () => {
     const { result, transcript } = await scriptedRun(JOIN_AND_BACK, { app: fakeApp(TABLES, "signIn") });
     expect(result.stop).toEqual({ kind: "sign-in" });
+    expect(result.skippedSignInUnasked).toBe(true);
     expect(transcript).toBeUndefined();
     expect(result.map.screens).toHaveLength(1);
+  });
+
+  it("without a person, skips an optional sign-in screen, types and taps nothing on it, and keeps exploring", async () => {
+    const home = {
+      title: "Tables",
+      controls: [
+        { label: "Join a table", opens: "join" },
+        { label: "Account", opens: "signIn" },
+      ],
+    };
+    const app = fakeApp({ ...TABLES, home }, "home");
+    const { result, transcript } = await scriptedRun(
+      [
+        { tool: "tap", args: { element: "Account" } },
+        { tool: "tap", args: { element: "Password" } },
+        { tool: "type", args: { text: "hunter2" } },
+        { tool: "back" },
+        { tool: "tap", args: { element: "Join a table" } },
+        { tool: "done", args: { reason: "blocked: the rest needs a real account." } },
+      ],
+      { app },
+    );
+    expect(transcript?.instruction).toMatch(
+      /still the sign-in screen, it was skipped: go back, or tap another tab, and explore/,
+    );
+    const answers = transcript?.answers.map((answer) => answer.text ?? "") ?? [];
+    expect(answers[0]).toMatch(/"Sign in" \(new\)\.\nNothing untried here/);
+    expect(answers[1]).toMatch(/left to the person/);
+    expect(answers[2]).toMatch(/never types on it/);
+    expect(answers[3]).toMatch(/"Tables" \(seen before\)\.\nUntried here: "Join a table"\./);
+    expect(app.calls.filter((call) => call.startsWith("type"))).toEqual([]);
+    expect(app.calls.filter((call) => call.startsWith("tap"))).toHaveLength(2);
+    expect(result.stop.kind).toBe("done");
+    expect(result.skippedSignInUnasked).toBe(true);
+    expect(formatSummary(result).split("\n")[2]).toBe(
+      "A sign-in screen was skipped: there was no terminal to ask you. Sign in once on the simulator, or set a token in constellation.json, then explore again.",
+    );
+    expect(formatSummary({ ...result, skippedSignInUnasked: false })).not.toMatch(
+      /sign-in screen was skipped/,
+    );
+    expect(result.map.screens.map((screen) => screen.name).sort()).toEqual([
+      "Join a table",
+      "Sign in",
+      "Tables",
+    ]);
   });
 
   it("passes the agent's one-line question to the person and returns their answer", async () => {

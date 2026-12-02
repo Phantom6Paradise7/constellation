@@ -33,7 +33,8 @@ their own sections; everything else is under Unreleased. The format follows
   select, and `openApp` finds the app in the folder before claiming or creating the simulator.
 - `constellation explore` never types a password. At a screen with a password field it waits while you sign in on
   the simulator yourself, then carries on (Enter) or skips that screen (S); nothing is captured meanwhile.
-  Ctrl+C stops and keeps the map so far. Without a terminal it stops there. The agent can also `ask` you one short question.
+  Ctrl+C stops and keeps the map so far. Without a terminal it skips that screen, keeps exploring the rest of the
+  app, and says at the end that a sign-in screen was skipped. The agent can also `ask` you one short question.
 
 ## @codual/runner 0.2.0 - 2026-12-02
 

@@ -114,7 +114,8 @@ Sign in on the simulator. When you're fully signed in, press Enter. Press S to s
 ```
 
 While it waits, nothing on screen is read or captured. After Enter, exploring carries on from the screen you
-reached. Without a terminal to ask in, exploring stops at that screen.
+reached. Without a terminal to ask in, it skips that
+screen, keeps exploring the rest of the app, and says at the end that a sign-in screen was skipped.
 
 New builds install over the app already on the simulator, so a session your app keeps stays signed in from one
 run to the next. To get past sign-in without being asked, add a `constellation.json` to your app's folder:

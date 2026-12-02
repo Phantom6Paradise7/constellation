@@ -8,6 +8,8 @@ const INPUT_BAR_HEIGHT = 50;
 const SYSTEM_IDS: ReadonlySet<string> = new Set(["PopoverDismissRegion"]);
 /** The handle the system draws at the top of a sheet; dragging it down dismisses the sheet. */
 const SHEET_GRABBER = "Sheet Grabber";
+/** What a button that only leaves its screen is called; a label must match one whole, in any case. */
+const DISMISS_LABELS: ReadonlySet<string> = new Set(["cancel", "close", "done", "not now"]);
 const BAR_ROLES: ReadonlySet<string> = new Set(["navigationBar", "tabBar"]);
 /** Whole parts of an id that mark one item of a list, such as `group-row`. */
 const LIST_ITEM_PARTS: ReadonlySet<string> = new Set(["cell", "item", "row"]);
@@ -40,6 +42,21 @@ export function backButton(elements: readonly ScreenElement[]): ScreenElement | 
     .flatMap((bar) => allElements(bar.children))
     .find((element) => element.role === "button" && element.frame[0] < width * LEADING_SHARE);
 }
+
+/** A button that only leaves the screen, such as Cancel or Close: the navigation bar's if it has one, else the first. */
+export function dismissButton(elements: readonly ScreenElement[]): ScreenElement | undefined {
+  const isDismiss = (element: ScreenElement) =>
+    element.role === "button" && DISMISS_LABELS.has((element.label ?? "").trim().toLowerCase());
+  return barContents(elements).find(isDismiss) ?? allElements(elements).find(isDismiss);
+}
+
+export const hasTabBar = (elements: readonly ScreenElement[]) =>
+  allElements(elements).some((element) => element.role === "tabBar");
+
+/** Whether the element is a button of a tab bar on screen, which leads to another tab. */
+export const isTabButton = (elements: readonly ScreenElement[], element: ScreenElement) =>
+  element.role === "button" &&
+  (pathTo(elements, element)?.some((around) => around.role === "tabBar") ?? false);
 
 /** Everything inside the navigation and tab bars. */
 export const barContents = (elements: readonly ScreenElement[]) =>

@@ -4,13 +4,17 @@ import type { ExploreResult } from "./explore.js";
 import { describeStop, untriedBecause } from "./stops.js";
 
 const SKIPPED_REASON = "risky, skipped on purpose";
+const SIGN_IN_SKIPPED =
+  "A sign-in screen was skipped: there was no terminal to ask you. Sign in once on the simulator, or set a token in constellation.json, then explore again.";
 
 /** What the run found, why it stopped, and what each screen still has left, for the user. */
-export function formatSummary({ stop, map, actions, seconds, spend, mapFile }: ExploreResult): string {
+export function formatSummary(result: ExploreResult): string {
+  const { stop, map, actions, seconds, spend, mapFile } = result;
   const lines = [
     `Explored for ${duration(seconds)}: ${map.screens.length} screens, ${map.links.length} links, ${actions} actions, ${spent(spend)}.`,
     describeStop(stop),
   ];
+  if (result.skippedSignInUnasked) lines.push(SIGN_IN_SKIPPED);
   const left = map.screens.flatMap((screen) => leftOn(screen, untriedBecause(stop)));
   if (left.length > 0) lines.push("Left on each screen:", ...left);
   lines.push(`Map: ${mapFile}`);
