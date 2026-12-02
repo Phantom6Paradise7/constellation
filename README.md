@@ -147,8 +147,19 @@ if let token = ProcessInfo.processInfo.environment["CONSTELLATION_AUTH_TOKEN"] {
 ```
 
 The token command runs through the shell in your app's folder each time the app is launched, and has 30 seconds.
-What it prints is never shown or saved. Because it runs as written, explore only projects whose
-`constellation.json` you trust.
+What it prints is never shown or saved.
+
+The first time a project's token command would run, Constellation shows it and asks:
+
+```text
+This project's constellation.json wants to run a command to get a sign-in token:
+  ./scripts/test-token.sh
+Run it? (y/n)
+```
+
+Your answer is remembered for that project and that exact command. An edited script isn't asked about again, and
+a command over 300 characters is never offered. Without a terminal, pass `--allow-token-command` to allow it for
+that run. Building a project also runs its build scripts, so only explore projects you trust.
 
 Xcode saves the environment your app is built with. Constellation builds without `CONSTELLATION_AUTH_TOKEN` and
 the variable `token` names, but any other secret in your terminal is still saved in the cache folder.

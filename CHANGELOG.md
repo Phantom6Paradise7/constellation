@@ -26,6 +26,10 @@ their own sections; everything else is under Unreleased. The format follows
 - `constellation.json` may give a `tokenCommand` instead of `token`, for tokens that expire quickly: a shell command
   of your own, run in the project folder each time the app is launched, whose one printed line is passed to the app
   as `CONSTELLATION_AUTH_TOKEN`. It has 30 seconds, and what it prints is never shown or saved.
+- `constellation explore` asks before it first runs a project's `tokenCommand`: it shows the command and waits for
+  y or n. A yes is remembered for that project folder and that exact command, in
+  `~/Library/Caches/codual-constellation/approved-token-commands.json`, never in the project. Without a terminal
+  it stops instead, unless the command was approved before or `--allow-token-command` allows it for that run.
 - `constellation map --out <folder>` shows a map kept outside the project, as `explore` and `check` write it.
 - `@codual/runner`, after 0.2.0 and not yet released: `openApp`'s `launch` may be a function, called as the app is
   launched, and a tool that leaves a process holding its output open no longer keeps the runner waiting. A

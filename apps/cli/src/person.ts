@@ -10,7 +10,7 @@ const ANSWERS: ReadonlyMap<string, SignInAnswer> = new Map([
 ]);
 
 /** The terminal's input ended, say by Ctrl+D, so no one can answer any more. */
-class InputClosed extends Error {
+export class InputClosed extends Error {
   constructor() {
     super("The terminal's input is closed, so no one can answer.");
   }
@@ -23,10 +23,10 @@ export interface Terminal {
   onInterrupt: () => void;
 }
 
-/** The person at the terminal: asked to sign in on the simulator, or to answer the agent. */
-export function terminalPerson({ input, output, onInterrupt }: Terminal): Person {
+/** Asks one question at the terminal and resolves with the line typed, trimmed; fails with InputClosed once input ends. */
+export function terminalQuestion({ input, output, onInterrupt }: Terminal) {
   let isClosed = false;
-  const question = async (text: string, signal: AbortSignal) => {
+  return async (text: string, signal: AbortSignal) => {
     if (isClosed) throw new InputClosed();
     const lines = createInterface({ input, output });
     lines.on("SIGINT", onInterrupt);
@@ -40,6 +40,11 @@ export function terminalPerson({ input, output, onInterrupt }: Terminal): Person
       lines.close();
     }
   };
+}
+
+/** The person at the terminal: asked to sign in on the simulator, or to answer the agent. */
+export function terminalPerson(terminal: Terminal): Person {
+  const question = terminalQuestion(terminal);
   return {
     signIn: async (signal) => {
       try {

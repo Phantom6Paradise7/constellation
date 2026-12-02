@@ -4,9 +4,11 @@ Usage:
   constellation run [folder] [--screenshot <file>]
       Build the iOS app in the folder, open it on Codual's own simulator and print what is on screen.
   constellation explore [folder] [--minutes 10] [--focus everything|journey|edges] [--agent claude|codex]
-                        [--out <folder>]
+                        [--out <folder>] [--allow-token-command]
       Let your coding agent explore the app, then write the map and its screenshots to .constellation
       (or --out), and check it against the app's code. A map already there is carried on from.
+      Before a project's token command first runs, you are asked; --allow-token-command runs it for this
+      run without asking, for when there is no terminal.
   constellation check [folder] [--out <folder>]
       Tie the map to the app's SwiftUI code again without exploring: the view behind each screen, the line
       behind each link, and the screens not reached yet.

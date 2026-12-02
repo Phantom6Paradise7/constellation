@@ -14,7 +14,8 @@ import {
 import { z } from "zod";
 import { projectFolder } from "./folder.js";
 import { terminalPerson } from "./person.js";
-import { runnerFor } from "./runner.js";
+import { cacheFolder, runnerFor } from "./runner.js";
+import { ALLOW_TOKEN_COMMAND, approveTokenCommand } from "./token-command-approval.js";
 
 const MAX_MINUTES = 240;
 const MINUTES_ERROR = `--minutes must be a number above 0, up to ${MAX_MINUTES}.`;
@@ -41,6 +42,7 @@ export async function explore(args: readonly string[]): Promise<void> {
       focus: { type: "string", default: "everything" },
       agent: { type: "string", default: "claude" },
       out: { type: "string" },
+      [ALLOW_TOKEN_COMMAND]: { type: "boolean", default: false },
     },
   });
   const folder = await projectFolder(positionals[0]);
@@ -53,13 +55,24 @@ export async function explore(args: readonly string[]): Promise<void> {
     );
   }
   const mapFolder = path.resolve(values.out ?? path.join(folder, MAP_FOLDER));
-  const { launch, secretVariables } = await readLogin(folder, process.env);
-  const runner = runnerFor(secretVariables);
   const stop = new AbortController();
   const interrupt = () => stop.abort(new Error("Stopped."));
   process.on("SIGINT", interrupt);
   process.on("SIGTERM", interrupt);
+  const terminal = process.stdin.isTTY
+    ? { input: process.stdin, output: process.stdout, onInterrupt: interrupt }
+    : undefined;
   try {
+    const { launch, secretVariables } = await readLogin(folder, process.env, (command) =>
+      approveTokenCommand(command, {
+        projectFolder: folder,
+        cacheFolder: cacheFolder(),
+        isAllowedForThisRun: values[ALLOW_TOKEN_COMMAND],
+        terminal,
+        signal: stop.signal,
+      }),
+    );
+    const runner = runnerFor(secretVariables);
     process.stdout.write(`Building the app and opening it on ${runner.simulatorName}…\n`);
     const running = await runner.openApp(folder, { signal: stop.signal, launch });
     try {
@@ -72,9 +85,7 @@ export async function explore(args: readonly string[]): Promise<void> {
         focus,
         minutes,
         signal: stop.signal,
-        person: process.stdin.isTTY
-          ? terminalPerson({ input: process.stdin, output: process.stdout, onInterrupt: interrupt })
-          : undefined,
+        person: terminal === undefined ? undefined : terminalPerson(terminal),
       });
       process.stdout.write(`\n${formatSummary(result)}\n`);
       await checkCode(folder, mapFolder);

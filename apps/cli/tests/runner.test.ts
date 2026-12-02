@@ -38,6 +38,7 @@ async function pathWithAgent(): Promise<string> {
 // No test may reach the real runner, which would use Constellation's simulator.
 beforeEach(async () => {
   vi.stubEnv("PATH", await pathWithAgent());
+  vi.stubEnv("CONSTELLATION_CACHE_DIR", await tempFolder());
   vi.mocked(createRunner).mockReturnValue(fakeRunner);
   vi.spyOn(process.stdout, "write").mockReturnValue(true);
 });
@@ -103,13 +104,26 @@ it("explore gives the app a token command's token, and nothing else: no output, 
     throw new Error("Nothing is built here.");
   });
   const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
-  await expect(explore([folder])).rejects.toThrow(new Error("Nothing is built here."));
+  await expect(explore([folder, "--allow-token-command"])).rejects.toThrow(
+    new Error("Nothing is built here."),
+  );
   expect(launched).toMatchObject({ environment: { CONSTELLATION_AUTH_TOKEN: "hunter2-token" } });
   const files = await readdir(folder, { recursive: true });
   const texts = await Promise.all(files.map((file) => readFile(path.join(folder, file), "utf8")));
   const written = [...vi.mocked(process.stdout.write).mock.calls, ...stderr.mock.calls, texts];
   expect(JSON.stringify(written)).not.toContain("hunter2-token");
   expect(Object.values(process.env)).not.toContain("hunter2-token");
+});
+
+it("explore without a terminal doesn't run a token command it wasn't allowed to, and builds nothing", async () => {
+  const folder = await projectWithConfig(JSON.stringify({ login: { tokenCommand: "touch ran" } }));
+  await expect(explore([folder])).rejects.toThrow(
+    new Error(
+      "constellation.json wants to run a command to get a sign-in token, and there's no terminal to ask you first: pass --allow-token-command to allow it for this run.",
+    ),
+  );
+  expect(createRunner).not.toHaveBeenCalled();
+  expect(await readdir(folder)).toEqual([CONFIG]);
 });
 
 it("run doesn't build with both a token variable and a token command", async () => {

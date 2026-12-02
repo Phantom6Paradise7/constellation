@@ -1,12 +1,16 @@
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CONFIG_FILE, type Login, readLogin, readSecretVariables } from "../src/login.js";
+import { CONFIG_FILE, type Login, readLogin as readLoginAsking, readSecretVariables } from "../src/login.js";
 import { tempFolder } from "./helpers/fake-app.js";
 
 const ENVIRONMENT = {
   CONSTELLATION_AUTH_TOKEN: "token-abc",
 };
+
+/** Reads the login with its token command approved. */
+const readLogin = (projectFolder: string, environment: NodeJS.ProcessEnv) =>
+  readLoginAsking(projectFolder, environment, async () => undefined);
 
 async function projectWithText(text: string): Promise<string> {
   const folder = await tempFolder();
@@ -124,6 +128,17 @@ console.log("token-" + fs.readFileSync("runs", "utf8").length);`;
       environment: { CONSTELLATION_AUTH_TOKEN: "token-2" },
     });
     expect(login.secretVariables).toEqual(["CONSTELLATION_AUTH_TOKEN"]);
+  });
+
+  it("asks to approve the command as written when the login is read, and never runs one that is refused", async () => {
+    const folder = await projectWith({ login: { tokenCommand: "node count.cjs" } });
+    await writeFile(path.join(folder, "count.cjs"), COUNTING_SCRIPT);
+    const refuse = vi.fn(async () => {
+      throw new Error("Not approved.");
+    });
+    await expect(readLoginAsking(folder, ENVIRONMENT, refuse)).rejects.toThrow("Not approved.");
+    expect(refuse.mock.calls).toEqual([["node count.cjs"]]);
+    await expect(readFile(path.join(folder, "runs"))).rejects.toThrow(/ENOENT/);
   });
 
   it("trims the line, and goes through the shell as written", async () => {

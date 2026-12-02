@@ -49,8 +49,18 @@ export interface Login {
 
 export const NO_LOGIN: Login = { launch: {}, secretVariables: [TOKEN_VARIABLE] };
 
-/** The login set up in the project's config file; none when there is no file. */
-export async function readLogin(projectFolder: string, environment: NodeJS.ProcessEnv): Promise<Login> {
+/** Resolves when the project's token command, given as written, may run; rejects with why it may not. */
+export type ApproveTokenCommand = (command: string) => Promise<void>;
+
+/**
+ * The login set up in the project's config file; none when there is no file. A token command is the project's own
+ * shell command, so it is approved here first, once and before anything is built, and never runs otherwise.
+ */
+export async function readLogin(
+  projectFolder: string,
+  environment: NodeJS.ProcessEnv,
+  approveTokenCommand: ApproveTokenCommand,
+): Promise<Login> {
   const config = await readConfig(projectFolder);
   if (config === undefined) return NO_LOGIN;
   const { token, tokenCommand } = config;
@@ -58,6 +68,7 @@ export async function readLogin(projectFolder: string, environment: NodeJS.Proce
     const value = token === undefined ? undefined : readVariable(token, environment);
     return { launch: launchWith(config, value), secretVariables: secretVariables(config) };
   }
+  await approveTokenCommand(tokenCommand);
   const launch = async (signal?: AbortSignal) =>
     launchWith(config, await readToken(tokenCommand, projectFolder, signal));
   return { launch, secretVariables: secretVariables(config) };
