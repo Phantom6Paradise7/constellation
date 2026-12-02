@@ -84,7 +84,12 @@ function coverage(map: ConstellationMap, matches: readonly ScreenMatch[], code: 
 /** Checks the map in the folder against the app's code there, and writes it back. */
 export async function checkProject(folder: string, mapFolder: string): Promise<CheckResult> {
   const mapFile = path.join(mapFolder, MAP_FILE);
-  const text = await readFile(mapFile, "utf8");
+  const text = await readFile(mapFile, "utf8").catch((error: unknown) => {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+      throw new Error("There's no map to check yet. Run constellation explore first.", { cause: error });
+    }
+    throw error;
+  });
   const result = checkMap(parseMap(text), await readCode(folder));
   // Written beside it, then renamed over it, so a page reading the map never sees half a file.
   const written = `${mapFile}.${process.pid}.tmp`;

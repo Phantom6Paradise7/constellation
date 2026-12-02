@@ -16,6 +16,7 @@ export interface ScriptedCall {
 export function scriptedAgent(calls: readonly ScriptedCall[], transcript: string): AgentAdapter {
   return {
     name: "scripted",
+    program: process.execPath,
     passEnv: [],
     command: (instruction, server) => ({
       file: process.execPath,

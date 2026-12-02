@@ -16,6 +16,8 @@ export interface AgentCommand {
 /** One coding agent, started non-interactively with Constellation's tools and nothing else. */
 export interface AgentAdapter {
   readonly name: string;
+  /** The program on the PATH that starts it. */
+  readonly program: string;
   /** Inherited variables it needs, such as its login: exact names, or prefixes ending in `_`. */
   readonly passEnv: readonly string[];
   command(instruction: string, server: ToolServer): AgentCommand;
@@ -86,9 +88,10 @@ const claudeSettings = () =>
  */
 export const claude: AgentAdapter = {
   name: "claude",
+  program: "claude",
   passEnv: ["ANTHROPIC_", "CLAUDE_", "XDG_CONFIG_HOME"],
   command: (instruction, server) => ({
-    file: "claude",
+    file: claude.program,
     args: [
       "-p",
       instruction,
@@ -151,9 +154,10 @@ export const claude: AgentAdapter = {
  */
 export const codex: AgentAdapter = {
   name: "codex",
+  program: "codex",
   passEnv: ["OPENAI_", "CODEX_"],
   command: (instruction, server) => ({
-    file: "codex",
+    file: codex.program,
     args: [
       "exec",
       "--sandbox",

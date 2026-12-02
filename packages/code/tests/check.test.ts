@@ -167,6 +167,13 @@ describe("checkProject", () => {
     expect(formatCheck(result)).toContain("About screen, AboutScreen.swift:3 (push from SettingsView)");
   });
 
+  it("says to explore first when there's no map yet, without the folder's path", async () => {
+    const folder = await writeApp();
+    await expect(checkProject(folder, path.join(folder, ".constellation"))).rejects.toThrow(
+      new Error("There's no map to check yet. Run constellation explore first."),
+    );
+  });
+
   it("says plainly when the folder holds no SwiftUI screens", async () => {
     const folder = await writeApp(Object.fromEntries(Object.keys(NOTES_APP).map((file) => [file, null])));
     await expect(readCode(folder)).rejects.toThrow(/No SwiftUI screens found/);

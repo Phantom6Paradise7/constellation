@@ -8,16 +8,24 @@ import {
   explore as exploreApp,
   FOCUSES,
   formatSummary,
+  isOnPath,
   readLogin,
 } from "@codual/constellation-explore";
 import { z } from "zod";
+import { projectFolder } from "./folder.js";
 import { terminalPerson } from "./person.js";
 import { runnerFor } from "./runner.js";
 
+const MAX_MINUTES = 240;
+const MINUTES_ERROR = `--minutes must be a number above 0, up to ${MAX_MINUTES}.`;
+const CHOICES = new Intl.ListFormat("en-GB", { type: "disjunction" });
+const choiceError = (option: string, choices: readonly string[]) =>
+  `--${option} must be ${CHOICES.format(choices)}.`;
+
 const optionsSchema = z.object({
-  minutes: z.coerce.number().positive().max(240),
-  focus: z.enum(FOCUSES),
-  agent: z.enum(AGENT_NAMES),
+  minutes: z.coerce.number(MINUTES_ERROR).positive(MINUTES_ERROR).max(MAX_MINUTES, MINUTES_ERROR),
+  focus: z.enum(FOCUSES, choiceError("focus", FOCUSES)),
+  agent: z.enum(AGENT_NAMES, choiceError("agent", AGENT_NAMES)),
 });
 
 /**
@@ -35,8 +43,15 @@ export async function explore(args: readonly string[]): Promise<void> {
       out: { type: "string" },
     },
   });
-  const { minutes, focus, agent } = optionsSchema.parse(values);
-  const folder = path.resolve(positionals[0] ?? ".");
+  const folder = await projectFolder(positionals[0]);
+  const options = optionsSchema.safeParse(values);
+  if (!options.success) throw new Error(options.error.issues.map((issue) => issue.message).join("\n"));
+  const { minutes, focus, agent } = options.data;
+  if (!(await isOnPath(AGENTS[agent].program))) {
+    throw new Error(
+      `${agent} isn't installed, or isn't on your PATH. Install it, or choose another agent with --agent.`,
+    );
+  }
   const mapFolder = path.resolve(values.out ?? path.join(folder, MAP_FOLDER));
   const { launch, secretVariables } = await readLogin(folder, process.env);
   const runner = runnerFor(secretVariables);

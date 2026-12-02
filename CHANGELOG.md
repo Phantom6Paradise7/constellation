@@ -29,8 +29,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - `constellation.json` may give a `tokenCommand` instead of `token`, for tokens that expire quickly: a shell command
   of your own, run in the project folder each time the app is launched, whose one printed line is passed to the app
   as `CONSTELLATION_AUTH_TOKEN`. It has 30 seconds, and what it prints is never shown or saved.
+- `constellation map --out <folder>` shows a map kept outside the project, as `explore` and `check` write it.
 - `@codual/runner`, after 0.2.0 and not yet released: `openApp`'s `launch` may be a function, called as the app is
-  launched, and a tool that leaves a process holding its output open no longer keeps the runner waiting.
+  launched, and a tool that leaves a process holding its output open no longer keeps the runner waiting. A
+  tool that fails because Xcode is missing, or only its command-line tools are in use, says what to install or
+  select, and `openApp` finds the app in the folder before claiming or creating the simulator.
 - `constellation explore` never types a password. At a screen with a password field it waits while you sign in on
   the simulator yourself, then carries on (Enter) or skips that screen (S); nothing is captured meanwhile.
   Ctrl+C stops and keeps the map so far. Without a terminal it stops there. The agent can also `ask` you one short question.

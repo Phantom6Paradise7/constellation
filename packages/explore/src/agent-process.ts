@@ -1,4 +1,6 @@
 import { spawn } from "node:child_process";
+import { access, constants, stat } from "node:fs/promises";
+import path from "node:path";
 import { createInterface } from "node:readline";
 import type { AgentCommand } from "./agents.js";
 
@@ -67,6 +69,23 @@ export function startAgent(
       setTimeout(() => isRunning() && signalGroup("SIGKILL"), STOP_GRACE_MS).unref();
     },
   };
+}
+
+/** Whether `program` can be started by name, so an agent that isn't installed is found before anything is built. */
+export async function isOnPath(program: string): Promise<boolean> {
+  const folders = (process.env.PATH ?? "").split(path.delimiter).filter((folder) => folder !== "");
+  const found = await Promise.all(folders.map((folder) => isProgram(path.join(folder, program))));
+  return found.includes(true);
+}
+
+/** An executable file: a folder is "executable" too, and isn't a program. */
+async function isProgram(file: string): Promise<boolean> {
+  try {
+    await access(file, constants.X_OK);
+    return (await stat(file)).isFile();
+  } catch {
+    return false;
+  }
 }
 
 function allowedEnv(passEnv: readonly string[]): Record<string, string> {

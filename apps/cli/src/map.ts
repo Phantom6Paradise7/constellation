@@ -4,6 +4,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { MAP_FOLDER } from "@codual/constellation-core";
 import { serveMap } from "@codual/constellation-server";
+import { projectFolder } from "./folder.js";
 
 const OPENERS: Readonly<Partial<Record<NodeJS.Platform, readonly string[]>>> = {
   darwin: ["open"],
@@ -13,10 +14,14 @@ const DEFAULT_OPENER = ["xdg-open"];
 
 /** `constellation map`: shows the project's map in the browser, from a local server, until Ctrl+C. */
 export async function map(args: readonly string[]): Promise<void> {
-  const { positionals } = parseArgs({ args: [...args], allowPositionals: true, options: {} });
-  const folder = path.resolve(positionals[0] ?? ".");
+  const { positionals, values } = parseArgs({
+    args: [...args],
+    allowPositionals: true,
+    options: { out: { type: "string" } },
+  });
+  const folder = await projectFolder(positionals[0]);
   const server = await serveMap({
-    mapFolder: path.join(folder, MAP_FOLDER),
+    mapFolder: path.resolve(values.out ?? path.join(folder, MAP_FOLDER)),
     pageFolder: pageFolder(),
     port: 0,
   });
