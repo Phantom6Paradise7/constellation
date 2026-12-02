@@ -1,6 +1,7 @@
 {
   "name": "@codual/constellation-web",
   "version": "0.0.0",
+  "private": true,
   "description": "The Constellation map page: every screen of the app and the links between them, in the browser.",
   "repository": {
     "type": "git",

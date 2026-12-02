@@ -1,6 +1,7 @@
 {
   "name": "@codual/constellation-explore",
   "version": "0.0.0",
+  "private": true,
   "description": "The tools your coding agent explores your app with, over MCP, and the map they record.",
   "repository": {
     "type": "git",

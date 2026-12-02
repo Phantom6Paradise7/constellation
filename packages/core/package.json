@@ -1,6 +1,7 @@
 {
   "name": "@codual/constellation-core",
   "version": "0.0.0",
+  "private": true,
   "description": "The Constellation map file format: screens, their states and the links between them.",
   "repository": {
     "type": "git",

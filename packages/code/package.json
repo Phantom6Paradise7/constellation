@@ -1,6 +1,7 @@
 {
   "name": "@codual/constellation-code",
   "version": "0.0.0",
+  "private": true,
   "description": "Ties the map to the app's code: the view that draws each screen, the line that opens each link, and the screens not reached yet.",
   "repository": {
     "type": "git",
@@ -33,7 +34,6 @@
   },
   "dependencies": {
     "@codual/constellation-core": "workspace:*",
-    "designlane": "0.7.0",
-    "zod": "4.6.7"
+    "designlane": "0.7.0"
   }
 }

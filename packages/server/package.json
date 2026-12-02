@@ -1,6 +1,7 @@
 {
   "name": "@codual/constellation-server",
   "version": "0.0.0",
+  "private": true,
   "description": "The local server behind the Constellation map page: the page, the map, its images and live updates.",
   "repository": {
     "type": "git",

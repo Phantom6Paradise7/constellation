@@ -35,6 +35,7 @@ their own sections; everything else is under Unreleased. The format follows
   launched, and a tool that leaves a process holding its output open no longer keeps the runner waiting. A
   tool that fails because Xcode is missing, or only its command-line tools are in use, says what to install or
   select, and `openApp` finds the app in the folder before claiming or creating the simulator.
+- `@codual/runner`: the UI-test helper's bundle id is now `ai.codual.runner.helper`, as it serves every tool.
 - `constellation explore` never types a password. At a screen with a password field it waits while you sign in on
   the simulator yourself, then carries on (Enter) or skips that screen (S); nothing is captured meanwhile.
   Ctrl+C stops and keeps the map so far. Without a terminal it skips that screen, keeps exploring the rest of the
