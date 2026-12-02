@@ -31,15 +31,24 @@ their own sections; everything else is under Unreleased. The format follows
   `~/Library/Caches/codual-constellation/approved-token-commands.json`, never in the project. Without a terminal
   it stops instead, unless the command was approved before or `--allow-token-command` allows it for that run.
 - `constellation map --out <folder>` shows a map kept outside the project, as `explore` and `check` write it.
-- `@codual/runner`, after 0.2.0 and not yet released: `openApp`'s `launch` may be a function, called as the app is
-  launched, and a tool that leaves a process holding its output open no longer keeps the runner waiting. A
-  tool that fails because Xcode is missing, or only its command-line tools are in use, says what to install or
-  select, and `openApp` finds the app in the folder before claiming or creating the simulator.
-- `@codual/runner`: the UI-test helper's bundle id is now `ai.codual.runner.helper`, as it serves every tool.
 - `constellation explore` never types a password. At a screen with a password field it waits while you sign in on
   the simulator yourself, then carries on (Enter) or skips that screen (S); nothing is captured meanwhile.
   Ctrl+C stops and keeps the map so far. Without a terminal it skips that screen, keeps exploring the rest of the
   app, and says at the end that a sign-in screen was skipped. The agent can also `ask` you one short question.
+
+## @codual/runner 0.3.0 - 2026-12-02
+
+### Added
+
+- `openApp`'s `launch` may be a function, called as the app is launched.
+- A tool that fails because Xcode is missing, or only its command-line tools are in use, says what to install or
+  select.
+
+### Changed
+
+- `openApp` finds the app in the folder before claiming or creating the simulator.
+- A tool that leaves a process holding its output open no longer keeps the runner waiting.
+- The UI-test helper's bundle id is now `ai.codual.runner.helper`, as it serves every tool.
 
 ## @codual/runner 0.2.0 - 2026-12-02
 
