@@ -4,7 +4,7 @@ export interface QualifiedType {
   kind: TypeKind;
   module: string;
   name: string;
-  /** What the mangled name goes on to say after this type. */
+  /** What the encoded name goes on to say after this type. */
   rest: string;
 }
 
@@ -12,10 +12,10 @@ export interface QualifiedType {
  * The class a generic Swift class's runtime name starts with: `Notes.HostingController` for
  * `_TtGC5Notes17HostingControllerVS_11AccountView_`. Undefined for any other shape, such as a nested class.
  */
-export function readGenericClass(mangled: string): QualifiedType | undefined {
+export function readGenericClass(encoded: string): QualifiedType | undefined {
   const genericMark = "_TtG";
-  if (!mangled.startsWith(genericMark)) return undefined;
-  const type = readQualifiedType(mangled.slice(genericMark.length));
+  if (!encoded.startsWith(genericMark)) return undefined;
+  const type = readQualifiedType(encoded.slice(genericMark.length));
   return type?.kind === "class" ? type : undefined;
 }
 

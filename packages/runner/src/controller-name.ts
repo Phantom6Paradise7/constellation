@@ -1,4 +1,4 @@
-import { readGenericClass, readHostedView } from "./mangled-name.js";
+import { readGenericClass, readHostedView } from "./encoded-swift-name.js";
 
 /**
  * A view controller named as the app's code declares it: its class, or the SwiftUI view a hosting controller
@@ -11,10 +11,10 @@ export type ControllerName =
 
 /**
  * Reads a class name as UIKit prints it: `Notes.NoteViewController` for a Swift class, `NoteViewController` for an
- * Objective-C or `@objc(NoteViewController)` one, a mangled name for a generic Swift class.
+ * Objective-C or `@objc(NoteViewController)` one, Swift's encoded name (a "mangled" name) for a generic Swift class.
  */
 export function readControllerName(className: string): ControllerName {
-  if (!isMangledName(className)) return { kind: "viewController", ...splitModule(className) };
+  if (!isEncodedSwiftName(className)) return { kind: "viewController", ...splitModule(className) };
   const controller = readGenericClass(className);
   if (controller === undefined) return { kind: "unresolved", rawName: className };
   const { module, name } = controller;
@@ -24,7 +24,7 @@ export function readControllerName(className: string): ControllerName {
   return { kind: "swiftUIView", module: view.module, name: view.name };
 }
 
-function isMangledName(className: string): boolean {
+function isEncodedSwiftName(className: string): boolean {
   return className.startsWith("_Tt");
 }
 
