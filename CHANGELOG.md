@@ -38,6 +38,9 @@ their own sections; everything else is under Unreleased. The format follows
 
 - `@codual/runner`: `simulator.launch(bundleId, onLine, { arguments, environment })` launches the app with
   arguments and environment variables, as `openApp` does; variable names are checked, and are only set for the app.
+- `@codual/runner`: `adviseOnXcode(tool, stderr)`, what to install or select when a tool failed because Xcode isn't
+  there, the same advice the runner gives for its own tools.
+- `@codual/runner`: messages say "your mobile app", and a folder with no app says so plainly.
 
 ## @codual/runner 0.3.0 - 2026-12-02
 
