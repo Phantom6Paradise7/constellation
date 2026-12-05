@@ -36,11 +36,18 @@ their own sections; everything else is under Unreleased. The format follows
   Ctrl+C stops and keeps the map so far. Without a terminal it skips that screen, keeps exploring the rest of the
   app, and says at the end that a sign-in screen was skipped. The agent can also `ask` you one short question.
 
-- `@codual/runner`: `simulator.launch(bundleId, onLine, { arguments, environment })` launches the app with
-  arguments and environment variables, as `openApp` does; variable names are checked, and are only set for the app.
-- `@codual/runner`: `adviseOnXcode(tool, stderr)`, what to install or select when a tool failed because Xcode isn't
-  there, the same advice the runner gives for its own tools.
-- `@codual/runner`: messages say "your mobile app", and a folder with no app says so plainly.
+## @codual/runner 0.3.1 - 2026-12-05
+
+### Added
+
+- `simulator.launch(bundleId, onLine, { arguments, environment })` launches the app with arguments and environment
+  variables, as `openApp` does; variable names are checked, and are only set for the app.
+- `adviseOnXcode(tool, stderr)`: what to install or select when a tool failed because Xcode isn't there, the same
+  advice the runner gives for its own tools.
+
+### Changed
+
+- Messages say "your mobile app", and a folder with no app says so plainly.
 
 ## @codual/runner 0.3.0 - 2026-12-02
 
