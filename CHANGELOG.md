@@ -36,6 +36,9 @@ their own sections; everything else is under Unreleased. The format follows
   Ctrl+C stops and keeps the map so far. Without a terminal it skips that screen, keeps exploring the rest of the
   app, and says at the end that a sign-in screen was skipped. The agent can also `ask` you one short question.
 
+- `@codual/runner`: `simulator.launch(bundleId, onLine, { arguments, environment })` launches the app with
+  arguments and environment variables, as `openApp` does; variable names are checked, and are only set for the app.
+
 ## @codual/runner 0.3.0 - 2026-12-02
 
 ### Added
