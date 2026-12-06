@@ -7,13 +7,14 @@ links between them and the code behind each link, into one map file.
 ## Layout
 
 - `packages/core`: the map format. Zod schemas are the source of truth; types come from `z.infer`.
-- `packages/runner`: `@codual/runner`, published for Codual's other tools too: builds the app and runs it on the
-  tool's own simulator: launch with output, read the screen, tap, swipe, type. Keep its public API small.
 - `packages/explore`: the agent's tools over MCP, the coding agents that use them, and the map they record.
 - `packages/code`: the code check: ties the map to the app's SwiftUI code with Designlane.
 - `packages/server`: the local server behind the map page: the page, the map, its images and live updates.
 - `apps/web`: the map page in the browser.
 - `apps/cli`: the `constellation` command.
+
+Building and running the app comes from `@codual/runner` on npm, developed in
+[codual-ai/runner](https://github.com/codual-ai/runner).
 
 ## Rules
 

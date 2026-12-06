@@ -34,7 +34,7 @@
   },
   "dependencies": {
     "@codual/constellation-core": "workspace:*",
-    "@codual/runner": "workspace:*",
+    "@codual/runner": "0.3.1",
     "@modelcontextprotocol/sdk": "1.32.2",
     "sharp": "0.35.5",
     "zod": "4.6.7"

@@ -30,7 +30,7 @@
     "@codual/constellation-code": "workspace:*",
     "@codual/constellation-core": "workspace:*",
     "@codual/constellation-explore": "workspace:*",
-    "@codual/runner": "workspace:*",
+    "@codual/runner": "0.3.1",
     "@codual/constellation-server": "workspace:*",
     "@codual/constellation-web": "workspace:*",
     "zod": "4.6.7"

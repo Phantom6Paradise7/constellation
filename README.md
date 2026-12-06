@@ -14,9 +14,9 @@ in git.
 
 ## Status
 
-Early. The `constellation` command is not on npm yet, so you run it from a clone of this repository (below). One
-package is published: [`@codual/runner`](packages/runner/README.md), which builds a mobile app and runs it on a
-simulator.
+Early. The `constellation` command is not on npm yet, so you run it from a clone of this repository (below). It
+builds and runs your app with [`@codual/runner`](https://github.com/codual-ai/runner), published from its own
+repository.
 
 ## What you need
 
@@ -174,8 +174,6 @@ the variable `token` names, but any other secret in your terminal is still saved
 ## Packages
 
 - `packages/core`: the map file format.
-- `packages/runner`: `@codual/runner`, which builds your app and runs it on the simulator; other Codual tools use
-  it too.
 - `packages/explore`: the tools the agent explores with, over MCP, and the map they record.
 - `packages/code`: the code check, which ties the map to your app's SwiftUI code.
 - `packages/server`: the local server behind the map page.

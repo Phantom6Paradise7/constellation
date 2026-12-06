@@ -1,7 +1,8 @@
 # Changelog
 
-All notable changes are listed here, newest first. Only `@codual/runner` is released so far, so its versions have
-their own sections; everything else is under Unreleased. The format follows
+All notable changes are listed here, newest first. Nothing here is released yet, so everything is under
+Unreleased. The `@codual/runner` sections below are its releases from before it moved to
+[codual-ai/runner](https://github.com/codual-ai/runner), kept as history. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
@@ -35,6 +36,10 @@ their own sections; everything else is under Unreleased. The format follows
   the simulator yourself, then carries on (Enter) or skips that screen (S); nothing is captured meanwhile.
   Ctrl+C stops and keeps the map so far. Without a terminal it skips that screen, keeps exploring the rest of the
   app, and says at the end that a sign-in screen was skipped. The agent can also `ask` you one short question.
+
+### Changed
+
+- `@codual/runner` moved to its own repo, codual-ai/runner; Constellation now uses it from npm.
 
 ## @codual/runner 0.3.1 - 2026-12-05
 

@@ -20,10 +20,3 @@ pnpm build
 ```
 
 `pnpm check` runs `lint`, `typecheck` and `test`, and `pnpm format` fixes formatting. None of these needs Xcode.
-
-One test builds and opens a real iOS app, so it only runs when you name an app's folder. It needs macOS with
-Xcode and an iOS simulator runtime:
-
-```sh
-CONSTELLATION_E2E_APP=/path/to/MyApp pnpm test
-```

@@ -46,10 +46,3 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
-      - name: Build the UI-test helper
-        run: >
-          xcodebuild build-for-testing
-          -project packages/runner/helper/CodualRunnerHelper.xcodeproj
-          -scheme CodualRunnerHelper
-          -destination 'generic/platform=iOS Simulator'
-          -derivedDataPath "$RUNNER_TEMP/helper"

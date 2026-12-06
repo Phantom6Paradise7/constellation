@@ -3,7 +3,7 @@
   "compilerOptions": {
     "outDir": "dist",
     "rootDir": ".",
-    "customConditions": ["source", "codual-runner-source"]
+    "customConditions": ["source"]
   },
   "include": ["src", "tests"]
 }
