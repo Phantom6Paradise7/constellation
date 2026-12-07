@@ -19,7 +19,14 @@ const folders: string[] = [];
 const openApp = vi.fn(async (_folder: string, _options?: OpenOptions) => {
   throw new Error("Nothing is built here.");
 });
-const fakeRunner = { simulatorName: "Codual Test iPhone", openSimulator: vi.fn(), openApp };
+const fakeRunner = {
+  deviceName: "Codual Test iPhone",
+  simulatorName: "Codual Test iPhone",
+  findApp: vi.fn(),
+  openDevice: vi.fn(),
+  openSimulator: vi.fn(),
+  openApp,
+};
 
 async function tempFolder(): Promise<string> {
   const folder = await mkdtemp(path.join(tmpdir(), "constellation-test-"));

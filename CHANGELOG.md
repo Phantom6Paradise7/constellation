@@ -39,7 +39,7 @@ Unreleased. The `@codual/runner` sections below are its releases from before it 
 
 ### Changed
 
-- `@codual/runner` moved to its own repo, codual-ai/runner; Constellation now uses it from npm.
+- `@codual/runner` moved to its own repo, codual-ai/runner; Constellation now uses it from npm, at 0.4.0.
 - The UIKit current-screen reader (which screen and class a running app shows) lives in `@codual/constellation-code`
   now, beside the SwiftUI linking, ready for UIKit code links.
 
