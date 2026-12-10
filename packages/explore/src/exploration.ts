@@ -1,5 +1,6 @@
 import {
   type ConstellationMap,
+  type ControllerName,
   FIRST_CURRENT_IDS_VERSION,
   type Link,
   type LinkKind,
@@ -90,6 +91,8 @@ export interface ExplorationOptions {
   settle?: SettleTiming;
   /** Who signs in and answers the agent's questions; without one, a screen with a password field is skipped. */
   user?: User | undefined;
+  /** Asks the running app which view controller shows the screen; undefined when it can't say. */
+  askController?: (() => Promise<ControllerName | undefined>) | undefined;
 }
 
 interface Step {
@@ -135,6 +138,8 @@ export class Exploration {
   private readonly screensWithItems = new Set<string>();
   /** Sign-in screens left to the user, signed in or skipped: nothing on them is tried or asked about again. */
   private readonly leftToUser = new Set<string>();
+  /** Screens whose view controller this run has learned from the app. */
+  private readonly controllersAsked = new Set<string>();
   private hasSkippedSignInUnasked = false;
   private stepsStuckAtSignIn = 0;
   /** Aborted once exploring stops, so a question left waiting for the user ends too. */
@@ -366,7 +371,10 @@ export class Exploration {
     const { id, view, state } = this.place(elements);
     const known = this.screens.get(id) ?? { id, name: UNTITLED, states: [], tappables: [] };
     // Named afresh from what it shows each time, so a better rule renames screens an earlier run named.
-    const screen = view === "overlay" ? known : { ...known, name: screenName(elements) ?? UNTITLED };
+    const screen =
+      view === "overlay"
+        ? known
+        : await this.withController({ ...known, name: screenName(elements) ?? UNTITLED });
     const added = needsState(screen.states, state)
       ? withState(screen.states, {
           ...state,
@@ -386,6 +394,15 @@ export class Exploration {
       tappables: this.inView({ screen: recorded, tappables }),
     });
     return this.current;
+  }
+
+  /** The screen with its view controller, asked of the app once a run, so a changed one replaces an earlier run's. */
+  private async withController(screen: Screen): Promise<Screen> {
+    if (this.options.askController === undefined || this.controllersAsked.has(screen.id)) return screen;
+    const controller = await this.options.askController();
+    if (controller === undefined) return screen;
+    this.controllersAsked.add(screen.id);
+    return { ...screen, controller };
   }
 
   private isSkippedUnasked({ screen }: Sighting): boolean {

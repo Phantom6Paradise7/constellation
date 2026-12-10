@@ -1,4 +1,5 @@
-import { type ControllerName, readControllerName } from "./controller-name.js";
+import type { ControllerName } from "@codual/constellation-core";
+import { readControllerName } from "./controller-name.js";
 import { type HierarchyLine, readHierarchyLine } from "./hierarchy-line.js";
 
 /** The screen on top of the app, as its view controllers. */

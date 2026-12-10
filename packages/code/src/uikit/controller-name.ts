@@ -1,13 +1,5 @@
+import type { ControllerName } from "@codual/constellation-core";
 import { readGenericClass, readHostedView } from "./encoded-swift-name.js";
-
-/**
- * A view controller named as the app's code declares it: its class, or the SwiftUI view a hosting controller
- * hosts. A name UIKit prints in a form not read here stays as printed, so it is never tied to the wrong code.
- */
-export type ControllerName =
-  | { kind: "viewController"; name: string; module?: string }
-  | { kind: "swiftUIView"; name: string; module: string }
-  | { kind: "unresolved"; rawName: string };
 
 /**
  * Reads a class name as UIKit prints it: `Notes.NoteViewController` for a Swift class, `NoteViewController` for an

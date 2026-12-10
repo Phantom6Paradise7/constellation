@@ -2,7 +2,13 @@ import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promise
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { type ConstellationMap, MAP_FILE, parseMap, serializeMap } from "@codual/constellation-core";
+import {
+  type ConstellationMap,
+  type ControllerName,
+  MAP_FILE,
+  parseMap,
+  serializeMap,
+} from "@codual/constellation-core";
 import { type AgentExit, startAgent } from "./agent-process.js";
 import type { AgentAdapter, Spend } from "./agents.js";
 import { Exploration, type ExploredApp } from "./exploration.js";
@@ -37,6 +43,8 @@ export interface ExploreOptions {
   settle?: SettleTiming;
   /** Who signs in at a password field and answers the agent; without one, that screen is skipped. */
   user?: User | undefined;
+  /** Asks the running app which view controller shows the screen; undefined when it can't say. */
+  askController?: (() => Promise<ControllerName | undefined>) | undefined;
 }
 
 export interface ExploreResult {

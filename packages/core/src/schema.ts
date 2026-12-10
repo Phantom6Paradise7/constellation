@@ -48,6 +48,20 @@ export const screenStateSchema = z.strictObject({
   tappables: z.array(tappableSchema).optional(),
 });
 
+/**
+ * A UIKit view controller named as the app's code declares it: its class, or the SwiftUI view a hosting controller
+ * hosts. A name not read stays as UIKit printed it, so it is never tied to the wrong code.
+ */
+export const controllerNameSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("viewController"),
+    name: z.string().min(1),
+    module: z.string().min(1).optional(),
+  }),
+  z.strictObject({ kind: z.literal("swiftUIView"), name: z.string().min(1), module: z.string().min(1) }),
+  z.strictObject({ kind: z.literal("unresolved"), rawName: z.string().min(1) }),
+]);
+
 export const screenSchema = z.strictObject({
   /** Stays the same across runs, so links and history can refer to it. */
   id: z.string().min(1),
@@ -59,6 +73,8 @@ export const screenSchema = z.strictObject({
   source: sourceSchema.optional(),
   /** That view's name in the code, such as `GameScreen`. */
   view: z.string().min(1).optional(),
+  /** The view controller the running app showed it with, when it could be asked. */
+  controller: controllerNameSchema.optional(),
 });
 
 export const linkSchema = z.strictObject({
@@ -109,15 +125,15 @@ export const codeCoverageSchema = z.strictObject({
 
 /**
  * Version 2 added state keys, overlays and how each element is tried; version 3 the `auto` link kind; version 4 the
- * code check (screens' views and the code's unreached screens). Older maps still read, but a version 1 map's screen
+ * code check (screens' views and the code's unreached screens); version 5 each screen's view controller. Older maps still read, but a version 1 map's screen
  * ids came from an older fingerprint.
  */
-export const MAP_VERSION = 4;
+export const MAP_VERSION = 5;
 /** The first version whose screen ids today's fingerprint still gives. */
 export const FIRST_CURRENT_IDS_VERSION = 2;
 
 const mapShape = z.strictObject({
-  version: z.literal([1, FIRST_CURRENT_IDS_VERSION, 3, MAP_VERSION]),
+  version: z.literal([1, FIRST_CURRENT_IDS_VERSION, 3, 4, MAP_VERSION]),
   app: z.strictObject({ name: z.string().min(1), platform: platformSchema }),
   screens: z.array(screenSchema),
   links: z.array(linkSchema),
@@ -158,6 +174,7 @@ export type Source = z.infer<typeof sourceSchema>;
 export type ScreenState = z.infer<typeof screenStateSchema>;
 export type ElementState = z.infer<typeof elementStateSchema>;
 export type Tappable = z.infer<typeof tappableSchema>;
+export type ControllerName = z.infer<typeof controllerNameSchema>;
 export type Screen = z.infer<typeof screenSchema>;
 export type Link = z.infer<typeof linkSchema>;
 export type Opening = z.infer<typeof openingSchema>;

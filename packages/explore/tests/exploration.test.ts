@@ -1,5 +1,6 @@
 import { readdir } from "node:fs/promises";
 import path from "node:path";
+import type { ConstellationMap } from "@codual/constellation-core";
 import { describe, expect, it } from "vitest";
 import { Exploration, type ExploredApp } from "../src/exploration.js";
 import type { Budget } from "../src/stops.js";
@@ -43,6 +44,74 @@ describe("Exploration", () => {
         confirmed: true,
       },
     ]);
+  });
+
+  it("asks the app for each new screen's view controller once, and keeps it", async () => {
+    const app = fakeApp({ ...TABLES }, "home");
+    const askedOn: string[] = [];
+    const exploration = new Exploration({
+      app,
+      appName: "Tables",
+      mapFolder: await tempFolder(),
+      budget: ROOMY,
+      now: AT_TEN,
+      settle: NO_WAIT,
+      askController: async () => {
+        askedOn.push(app.showing());
+        return { kind: "viewController", module: "Tables", name: `${app.showing()}Controller` };
+      },
+    });
+    const home = await exploration.look();
+    const join = await exploration.tap({ element: "Join a table" });
+    await exploration.back();
+    expect(askedOn).toEqual(["home", "join"]);
+    const controllerOf = (id: string) => exploration.map().screens.find((each) => each.id === id)?.controller;
+    expect(controllerOf(home.screen.id)).toEqual({
+      kind: "viewController",
+      module: "Tables",
+      name: "homeController",
+    });
+    expect(controllerOf(join.screen.id)).toEqual({
+      kind: "viewController",
+      module: "Tables",
+      name: "joinController",
+    });
+  });
+
+  it("asks again on a later run, so a screen's changed view controller replaces the earlier one", async () => {
+    const app = fakeApp({ ...TABLES }, "home");
+    const run = async (name: string, previous?: ConstellationMap) => {
+      const exploration = new Exploration({
+        app,
+        appName: "Tables",
+        mapFolder: await tempFolder(),
+        budget: ROOMY,
+        now: AT_TEN,
+        settle: NO_WAIT,
+        previous,
+        askController: async () => ({ kind: "viewController", name }),
+      });
+      await exploration.look();
+      return exploration.map();
+    };
+    const later = await run("HomeViewController", await run("OldHomeViewController"));
+    expect(later.screens.map((each) => each.controller)).toEqual([
+      { kind: "viewController", name: "HomeViewController" },
+    ]);
+  });
+
+  it("records no view controller when the app can't say", async () => {
+    const exploration = new Exploration({
+      app: fakeApp({ ...TABLES }, "home"),
+      appName: "Tables",
+      mapFolder: await tempFolder(),
+      budget: ROOMY,
+      now: AT_TEN,
+      settle: NO_WAIT,
+      askController: async () => undefined,
+    });
+    await exploration.look();
+    expect(exploration.map().screens.map((each) => each.controller)).toEqual([undefined]);
   });
 
   it("records no link for a tap that stays on the same screen", async () => {

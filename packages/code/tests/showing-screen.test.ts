@@ -70,6 +70,19 @@ describe("readShowingScreen", () => {
     });
   });
 
+  it("reads class names printed with a colon, as some iOS versions print them", () => {
+    const hierarchy = [
+      "<UINavigationController: 0x1>, state: appeared, view: <UILayoutContainerView: 0x2>",
+      "   | <Notes.ListViewController: 0x3>, state: disappeared, view: <UITableView: 0x4> not in the window",
+      "   | <Notes.NoteViewController: 0x5>, state: appeared, view: <UIView: 0x6>",
+    ].join("\n");
+    expect(readShowingScreen(hierarchy)).toEqual({
+      screen: { kind: "viewController", module: "Notes", name: "NoteViewController" },
+      containers: [{ kind: "viewController", name: "UINavigationController" }],
+      children: [],
+    });
+  });
+
   it("reads nothing from output without a hierarchy", () => {
     expect(readShowingScreen("error: attach failed: lost connection\n")).toBeUndefined();
   });

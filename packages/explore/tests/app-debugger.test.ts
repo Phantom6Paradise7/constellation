@@ -40,6 +40,14 @@ describe("attachDebugger", () => {
     });
   });
 
+  it("stops attaching when told to", async () => {
+    vi.stubEnv("FAKE_LLDB", "silent-attach");
+    const stop = new AbortController();
+    const start = attachDebugger(APP, { program: FAKE_LLDB, signal: stop.signal });
+    stop.abort();
+    expect(await start).toMatchObject({ kind: "failed" });
+  });
+
   it("says when there is no debugger", async () => {
     expect(await attachDebugger(APP, { program: "/no/such/lldb" })).toEqual({
       kind: "failed",

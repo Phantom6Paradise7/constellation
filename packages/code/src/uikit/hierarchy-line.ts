@@ -8,7 +8,7 @@ export interface HierarchyLine {
 }
 
 /**
- * Reads a line such as `   |    + <NoteViewController 0x1>, state: appeared, view: <UIView: 0x2>, presented with: …`;
+ * Reads a line such as `   |    + <NoteViewController: 0x1>, state: appeared, view: <UIView: 0x2>, presented with: …`;
  * undefined for any other line.
  */
 export function readHierarchyLine(line: string): HierarchyLine | undefined {
@@ -30,7 +30,9 @@ function readClassName(line: string): string | undefined {
   const end = line.indexOf(">, state: ");
   if (end === -1) return undefined;
   const nameAndAddress = line.slice(line.indexOf("<") + 1, end);
-  return nameAndAddress.slice(0, nameAndAddress.indexOf(" "));
+  const name = nameAndAddress.slice(0, nameAndAddress.indexOf(" "));
+  // Some iOS versions print `<Name: 0x1>`, others `<Name 0x1>`.
+  return name.endsWith(":") ? name.slice(0, -1) : name;
 }
 
 function readState(line: string): string {

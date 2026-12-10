@@ -52,6 +52,20 @@ describe("serializeMap and parseMap", () => {
     ]);
   });
 
+  it("keeps each screen's view controller, and reads a version 4 map without them", () => {
+    const written = map([
+      screen("home", {
+        controller: { kind: "viewController", module: "Notes", name: "NotesListViewController" },
+      }),
+      screen("menu", { controller: { kind: "unresolved", rawName: "_TtGC5Notes4Menu_" } }),
+      screen("note", { controller: { kind: "swiftUIView", module: "Notes", name: "NoteView" } }),
+    ]);
+    expect(parseMap(serializeMap(written))).toEqual(written);
+    expect(parseMap(JSON.stringify({ ...map([screen("home")]), version: 4 })).screens).toEqual([
+      screen("home"),
+    ]);
+  });
+
   it("reads a map written before tappables were kept as having none tried yet", () => {
     const { tappables: _, ...original } = screen("home");
     const read = parseMap(JSON.stringify({ ...map([]), screens: [original] }));
@@ -185,7 +199,7 @@ describe("parseMap", () => {
   });
 
   it("refuses an unknown version", () => {
-    expect(parseObject({ ...map([]), version: 5 })).toThrow();
+    expect(parseObject({ ...map([]), version: 6 })).toThrow();
   });
 
   it("refuses unknown fields", () => {

@@ -36,6 +36,8 @@ export interface DebuggerOptions {
   /** Attaching pauses the app while the debugger reads it, which takes seconds on a busy Mac. */
   attachTimeoutMs?: number;
   askTimeoutMs?: number;
+  /** Stops the debugger, which lets the app run on its own. */
+  signal?: AbortSignal;
 }
 
 type Reply = { kind: "reply"; lines: string[] } | { kind: "timed-out" } | { kind: "ended" };
@@ -46,7 +48,7 @@ type Reply = { kind: "reply"; lines: string[] } | { kind: "timed-out" } | { kind
  */
 export async function attachDebugger(
   processId: number,
-  { program = "lldb", attachTimeoutMs = 60_000, askTimeoutMs = 15_000 }: DebuggerOptions = {},
+  { program = "lldb", attachTimeoutMs = 60_000, askTimeoutMs = 15_000, signal }: DebuggerOptions = {},
 ): Promise<DebuggerStart> {
   const lldb = spawn(program, ["--no-lldbinit", "--no-use-colors"], { stdio: ["pipe", "pipe", "pipe"] });
   const replies = readReplies(lldb.stdout);
@@ -66,6 +68,9 @@ export async function attachDebugger(
     isStopped = true;
     lldb.kill("SIGKILL");
   };
+  if (signal?.aborted === true) stop();
+  signal?.addEventListener("abort", stop, { once: true });
+  void exited.then(() => signal?.removeEventListener("abort", stop));
   /** The debugger's reply to `commands`; undefined, with the debugger stopped, when it doesn't come in time. */
   const send = async (commands: readonly string[], timeoutMs: number): Promise<string[] | undefined> => {
     if (isStopped) return undefined;
@@ -96,6 +101,8 @@ export async function attachDebugger(
   );
   if (attached === undefined || !attached.includes(resumed)) {
     stop();
+    // Its error output can come after its reply, and has all come once it has exited.
+    await exited;
     return { kind: "failed", reason: attachFailure(startError, errorOutput) };
   }
 

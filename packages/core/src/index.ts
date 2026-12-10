@@ -5,7 +5,9 @@ export { compareText, MAP_FILE, MAP_FOLDER, parseMap, serializeMap } from "./map
 export {
   type CodeCoverage,
   type ConstellationMap,
+  type ControllerName,
   codeCoverageSchema,
+  controllerNameSchema,
   type ElementState,
   elementStateSchema,
   FIRST_CURRENT_IDS_VERSION,

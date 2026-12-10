@@ -20,6 +20,8 @@ Unreleased. The `@codual/runner` sections below are its releases from before it 
 - `constellation check`, also run at the end of `constellation explore`: ties the map to the app's SwiftUI code,
   giving each screen its view and each link the line that opens it, and lists the screens not reached yet. Map
   version 4; older maps still read.
+- `constellation explore` asks the running app, through Apple's debugger, which view controller shows each new
+  screen, and records it in the map. Map version 5; older maps still read.
 - `constellation explore` reads `constellation.json` beside the project: launch arguments and environment variables
   for the app's test mode, and an optional token from the environment, passed to the app as
   `CONSTELLATION_AUTH_TOKEN`. `constellation run` stops when that file isn't valid, since it names the secrets to keep

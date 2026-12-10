@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
 const run = promisify(execFile);
+const LIST_TIMEOUT_MS = 15_000;
 
 /** The process id of the app `appId` running on the simulator `deviceId`; undefined when it isn't running. */
 export async function findAppProcess(
@@ -11,6 +12,7 @@ export async function findAppProcess(
 ): Promise<number | undefined> {
   const { stdout } = await run("xcrun", ["simctl", "spawn", deviceId, "launchctl", "list"], {
     encoding: "utf8",
+    timeout: LIST_TIMEOUT_MS,
     ...(signal === undefined ? {} : { signal }),
   });
   return readAppProcess(stdout, appId);
