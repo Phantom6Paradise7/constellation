@@ -142,7 +142,7 @@ function elementsOf({ title, controls, backButton, barButton, tabs = [] }: FakeS
 }
 
 /**
- * A tiny PNG whose colour is set by the screen's name, so each screen's picture differs and repeats exactly, with a
+ * A tiny PNG whose color is set by the screen's name, so each screen's picture differs and repeats exactly, with a
  * white bar across the top like a status bar, so it isn't blank.
  */
 export async function pictureOf(name: string): Promise<Buffer> {
@@ -167,7 +167,7 @@ export async function splashPicture(): Promise<Buffer> {
     .toBuffer();
 }
 
-/** A picture of one flat colour, as taken before the app has drawn anything. */
+/** A picture of one flat color, as taken before the app has drawn anything. */
 export const blankPicture = () =>
   sharp({ create: { width: 8, height: 16, channels: 3, background: "#000000" } })
     .png()

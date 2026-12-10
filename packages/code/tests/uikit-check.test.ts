@@ -59,7 +59,7 @@ describe("the code check on UIKit screens", () => {
       ["unasked", undefined, undefined],
     ]);
     const summary = formatCheck({ map: checked, matches, skippedLinks: 0 });
-    expect(summary).not.toContain("screens in your code");
+    expect(summary).not.toContain("SwiftUI screens in your code");
     expect(summary.split("\n").slice(0, 5)).toEqual([
       "Matched 1 of 4 screens to their code (texts are read in the code's default language):",
       "  Notes: ListViewController, Notes/ListViewController.swift:3 (by its view controller)",

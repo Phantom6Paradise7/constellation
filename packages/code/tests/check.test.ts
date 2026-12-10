@@ -163,7 +163,7 @@ describe("checkProject", () => {
     expect(parseMap(await readFile(path.join(mapFolder, MAP_FILE), "utf8"))).toEqual(
       parseMap(serializeMap(result.map)),
     );
-    expect(formatCheck(result)).toContain("Found 3 of 5 screens in your code.");
+    expect(formatCheck(result)).toContain("Reached 3 of the 5 SwiftUI screens in your code.");
     expect(formatCheck(result)).toContain("About screen, AboutScreen.swift:3 (push from SettingsView)");
   });
 

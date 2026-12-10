@@ -108,7 +108,7 @@ export async function explore(args: readonly string[]): Promise<void> {
   }
 }
 
-/** Checks the new map against the code; a check that can't run (no SwiftUI code) doesn't fail the exploring. */
+/** Checks the new map against the code; a check that can't run (no screens found in the code) doesn't fail the exploring. */
 async function checkCode(folder: string, mapFolder: string) {
   try {
     process.stdout.write(`\n${formatCheck(await checkProject(folder, mapFolder))}\n`);

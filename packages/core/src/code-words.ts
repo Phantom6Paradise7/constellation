@@ -13,6 +13,6 @@ export function viewTitle(view: string): string {
 
 const isAcronym = (part: string) => part.length > 1 && part === part.toUpperCase();
 
-/** How much of the code's screens the map reached: "Found 6 of 7 screens in your code". */
+/** How many of the code's SwiftUI screens the map reached: "Reached 6 of the 7 SwiftUI screens in your code". */
 export const coverageText = ({ views, unreached }: CodeCoverage) =>
-  `Found ${views - unreached.length} of ${views} screens in your code`;
+  `Reached ${views - unreached.length} of the ${views} SwiftUI screens in your code`;

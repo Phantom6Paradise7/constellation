@@ -69,10 +69,15 @@ to try, or when you press Ctrl+C. The map found so far is written each time.
 The agent can only look, tap, go back, type, ask you a question and say it's done. Constellation refuses to tap
 anything that looks like it could delete, pay or send something, and lists what it skipped.
 
+To learn which view controller shows each screen, Constellation tries to attach Apple's debugger (`lldb`, part of
+Xcode) to the app on its own simulator, and asks it each time a new screen appears. Your app isn't changed. If it
+can't attach, it says why and keeps exploring, without linking UIKit screens to their code.
+
 ### `constellation check [folder]`
 
-Ties the map to your app's SwiftUI code without exploring again: the view behind each screen, the line behind each
-link, and the screens in your code that weren't reached. `explore` runs this at the end. Takes `--out` too.
+Ties the map to your app's SwiftUI and UIKit code without exploring again: the view behind each screen, the line
+behind each link, and the SwiftUI screens in your code that weren't reached. `explore` runs this at the end. Takes
+`--out` too.
 
 ### `constellation map [folder]`
 

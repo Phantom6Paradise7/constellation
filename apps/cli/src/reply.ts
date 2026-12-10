@@ -10,8 +10,8 @@ Usage:
       Before a project's token command first runs, you are asked; --allow-token-command runs it for this
       run without asking, for when there is no terminal.
   constellation check [folder] [--out <folder>]
-      Tie the map to the app's SwiftUI code again without exploring: the view behind each screen, the line
-      behind each link, and the screens not reached yet.
+      Tie the map to the app's SwiftUI and UIKit code again without exploring: the view behind each screen,
+      the line behind each link, and the SwiftUI screens not reached yet.
   constellation map [folder] [--out <folder>]
       Show the map in .constellation (or --out) in your browser, from a local server, and keep it current.
   constellation [options]

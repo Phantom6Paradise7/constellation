@@ -11,7 +11,7 @@ const renderGallery = (model = mapModel(checkedMap())) =>
 describe("code coverage", () => {
   it("shows in the top bar how many of the code's screens were found", () => {
     render(<TopBar model={mapModel(checkedMap())} view="gallery" onViewChange={() => undefined} />);
-    expect(screen.getByText("Found 4 of 5 screens in your code")).toBeInTheDocument();
+    expect(screen.getByText("Reached 4 of the 5 SwiftUI screens in your code")).toBeInTheDocument();
   });
 
   it("lists the screens not reached yet in the gallery, with where each is and how the code opens it", () => {
