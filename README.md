@@ -5,8 +5,8 @@ running app on a simulator; Constellation records each screen, each tap that lea
 code behind them.
 
 ```sh
-constellation explore path/to/MyApp   # build the app, explore it, write the map
-constellation map path/to/MyApp       # look at the map in your browser
+npx @codual/constellation explore path/to/MyApp   # build the app, explore it, write the map
+npx @codual/constellation map path/to/MyApp       # look at the map in your browser
 ```
 
 The map is one JSON file with a folder of screenshots. It is written the same way every time, so it diffs cleanly
@@ -14,29 +14,26 @@ in git.
 
 ## Status
 
-Early. The `constellation` command is not on npm yet, so you run it from a clone of this repository (below). It
-builds and runs your app with [`@codual/runner`](https://github.com/codual-ai/runner), published from its own
-repository.
+Early. It builds and runs your app with [`@codual/runner`](https://github.com/codual-ai/runner), published from
+its own repository.
 
 ## What you need
 
 - macOS with Xcode and an iOS simulator runtime.
-- Node.js 22.12 or later, and pnpm.
+- Node.js 22.12 or later.
 - One coding agent, installed, on your `PATH` and signed in: `claude` or `codex`.
 - Your app's folder, with one `.xcworkspace` or one `.xcodeproj` in it.
 
 ## First run
 
 ```sh
-git clone https://github.com/codual-ai/constellation.git
-cd constellation
-pnpm install
-pnpm build
-alias constellation="node $PWD/apps/cli/dist/cli.js"
+npm install -g @codual/constellation
 
 constellation explore path/to/MyApp
 constellation map path/to/MyApp
 ```
+
+Or run it without installing, as `npx @codual/constellation` in place of `constellation`.
 
 `explore` builds your app, opens it on Constellation's own simulator and lets the agent explore for up to 10
 minutes. When it stops, it writes the map and prints what it found, what it spent and where the map is, like this:
@@ -69,9 +66,10 @@ to try, or when you press Ctrl+C. The map found so far is written each time.
 The agent can only look, tap, go back, type, ask you a question and say it's done. Constellation refuses to tap
 anything that looks like it could delete, pay or send something, and lists what it skipped.
 
-To learn which view controller shows each screen, Constellation tries to attach Apple's debugger (`lldb`, part of
-Xcode) to the app on its own simulator, and asks it each time a new screen appears. Your app isn't changed. If it
-can't attach, it says why and keeps exploring, without linking UIKit screens to their code.
+To link each screen to its code, Constellation attaches Apple's debugger (`lldb`, part of Xcode) to the app on its
+own simulator. The first time a screen appears, it pauses the app, usually for about a tenth of a second, to ask
+which view controller is showing. Your app isn't changed. If it can't attach, it says why and keeps exploring, without linking
+UIKit screens to their code.
 
 ### `constellation check [folder]`
 

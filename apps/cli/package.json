@@ -1,8 +1,7 @@
 {
   "name": "@codual/constellation",
   "version": "0.0.0",
-  "private": true,
-  "description": "The constellation command: maps every screen of your mobile app and how the screens connect.",
+  "description": "Map every screen of your mobile app and how the screens connect, explored by your own coding agent.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/codual-ai/constellation.git",
@@ -22,17 +21,23 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "build": "rolldown -c",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "prepack": "pnpm build && node -e \"for (const f of ['LICENSE','NOTICE']) fs.copyFileSync('../../' + f, f)\""
+    "prepack": "pnpm --dir ../.. build && node -e \"for (const f of ['LICENSE','NOTICE']) fs.copyFileSync('../../' + f, f)\""
   },
   "dependencies": {
+    "@codual/runner": "0.7.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "designlane": "0.7.0",
+    "sharp": "0.35.5",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
     "@codual/constellation-code": "workspace:*",
     "@codual/constellation-core": "workspace:*",
     "@codual/constellation-explore": "workspace:*",
-    "@codual/runner": "0.7.0",
     "@codual/constellation-server": "workspace:*",
     "@codual/constellation-web": "workspace:*",
-    "zod": "4.6.7"
+    "rolldown": "1.2.19"
   }
 }

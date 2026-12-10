@@ -5,5 +5,5 @@
     "rootDir": ".",
     "customConditions": ["source"]
   },
-  "include": ["src", "tests"]
+  "include": ["src", "tests", "rolldown.config.ts"]
 }

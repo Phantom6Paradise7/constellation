@@ -20,3 +20,5 @@ pnpm build
 ```
 
 `pnpm check` runs `lint`, `typecheck` and `test`, and `pnpm format` fixes formatting. None of these needs Xcode.
+
+To try a change on your own app, run the command you built: `node apps/cli/dist/cli.js explore path/to/MyApp`.

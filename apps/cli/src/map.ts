@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
-import { createRequire } from "node:module";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { MAP_FOLDER } from "@codual/constellation-core";
 import { serveMap } from "@codual/constellation-server";
@@ -39,9 +39,9 @@ export async function map(args: readonly string[]): Promise<void> {
   await server.close();
 }
 
+/** The built map page, which the build copies beside the command. */
 function pageFolder(): string {
-  const require = createRequire(import.meta.url);
-  return path.join(path.dirname(require.resolve("@codual/constellation-web/package.json")), "dist");
+  return fileURLToPath(new URL("web", import.meta.url));
 }
 
 function openInBrowser(url: string) {
