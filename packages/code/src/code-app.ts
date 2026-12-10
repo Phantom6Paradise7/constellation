@@ -5,6 +5,7 @@ import { type AppView, type LayoutNode, readApp, type ScreenRef } from "designla
 import { declarationEnd } from "./declarations.js";
 import { type Literal, swiftLiterals } from "./literals.js";
 import { type TextIndex, textIndex } from "./texts.js";
+import { type Declared, findDeclarations } from "./uikit/find-declarations.js";
 
 /** A screen the app's code declares, with the texts its code writes. */
 export interface CodeView {
@@ -33,17 +34,24 @@ export interface CodeApp {
   names: ReadonlyMap<string, string>;
   /** Links the code opens in a way Constellation doesn't know, left out rather than failing the check. */
   skippedLinks: number;
+  /** Where each of the type names asked for is declared as a class or struct, such as a UIKit view controller. */
+  declarations: ReadonlyMap<string, readonly Declared[]>;
 }
 
-/** Reads the SwiftUI app in the folder with Designlane; throws when the folder holds no SwiftUI screens. */
-export async function readCode(folder: string): Promise<CodeApp> {
-  const app = await readApp(folder);
+/**
+ * Reads the SwiftUI app in the folder with Designlane, and where the classes and structs named `typeNames` are
+ * declared; throws when the folder holds no SwiftUI screens and none of those.
+ */
+export async function readCode(folder: string, typeNames: ReadonlySet<string> = new Set()): Promise<CodeApp> {
+  const [app, declarations] = await Promise.all([readApp(folder), findDeclarations(folder, typeNames)]);
   const swiftUI = app.frameworks.find((framework) => framework.framework === "swiftui");
   const screens = swiftUI?.screens.filter((screen) => screen.kind === "screen") ?? [];
-  if (swiftUI === undefined || screens.length === 0)
-    throw new Error(`No SwiftUI screens found in ${folder}; the code check reads SwiftUI apps so far.`);
-  const scanned = swiftUI.links ?? [];
-  const placed = placedParts(app, swiftUI.screens, new Set(scanned.map((link) => link.to)));
+  if (screens.length === 0 && declarations.size === 0)
+    throw new Error(
+      `No screens found in ${folder}: no SwiftUI views, and no UIKit view controllers the map names.`,
+    );
+  const scanned = swiftUI?.links ?? [];
+  const placed = placedParts(app, swiftUI?.screens ?? [], new Set(scanned.map((link) => link.to)));
   const parts = [...placed.values()].flat();
   const files = await readFiles(
     app,
@@ -61,9 +69,10 @@ export async function readCode(folder: string): Promise<CodeApp> {
       ),
     })),
     links,
-    starts: swiftUI.starts ?? [],
-    names: new Map(swiftUI.screens.map((screen) => [screen.id, screen.name])),
+    starts: swiftUI?.starts ?? [],
+    names: new Map(swiftUI?.screens.map((screen) => [screen.id, screen.name])),
     skippedLinks: scanned.length - links.length,
+    declarations,
   };
 }
 

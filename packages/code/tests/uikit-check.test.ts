@@ -1,0 +1,126 @@
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { type ControllerName, linkInCode } from "@codual/constellation-core";
+import { describe, expect, it } from "vitest";
+import { link, map, screen } from "../../core/tests/helpers/maps.js";
+import { checkMap, formatCheck, readCode } from "../src/index.js";
+import { controllerTypeNames } from "../src/uikit/controller-match.js";
+import { writeApp } from "./helpers/notes-app.js";
+
+const LIST = `import UIKit
+
+final class ListViewController: UITableViewController {}
+`;
+
+/**
+ * A UIKit notes app: a list, a detail declared twice, a struct named like a view controller, and copies of the list in
+ * folders that aren't the app's code.
+ */
+const UIKIT_APP: Readonly<Record<string, string>> = {
+  "Notes/ListViewController.swift": LIST,
+  "Notes/DetailViewController.swift": "import UIKit\n\nclass DetailViewController: UIViewController {}\n",
+  "Widget/DetailViewController.swift": "import UIKit\n\nclass DetailViewController: UIViewController {}\n",
+  "Notes/AboutModel.swift": "struct AboutViewController {}\n",
+  "Pods/Kit/ListViewController.swift": LIST,
+  ".build/ListViewController.swift": LIST,
+  "build/ListViewController.swift": LIST,
+};
+
+async function writeFiles(files: Readonly<Record<string, string>>): Promise<string> {
+  const folder = await mkdtemp(path.join(tmpdir(), "constellation-uikit-"));
+  for (const [file, text] of Object.entries(files)) {
+    await mkdir(path.dirname(path.join(folder, file)), { recursive: true });
+    await writeFile(path.join(folder, file), text);
+  }
+  return folder;
+}
+
+const viewController = (name: string): ControllerName => ({ kind: "viewController", module: "Notes", name });
+
+describe("the code check on UIKit screens", () => {
+  const explored = map(
+    [
+      screen("list", { name: "Notes", controller: viewController("ListViewController") }),
+      screen("detail", { name: "Note", controller: viewController("DetailViewController") }),
+      screen("about", { name: "About", controller: viewController("AboutViewController") }),
+      screen("unasked", { name: "Launch" }),
+    ],
+    [link("list", "detail", { trigger: "Tap Groceries", kind: "push" })],
+  );
+
+  it("ties a screen to the one class declaring its view controller, outside built and dependency folders", async () => {
+    const code = await readCode(await writeFiles(UIKIT_APP), controllerTypeNames(explored));
+    const { map: checked, matches } = checkMap(explored, code);
+    expect(checked.screens.map(({ id, view, source }) => [id, view, source])).toEqual([
+      ["list", "ListViewController", { file: "Notes/ListViewController.swift", line: 3 }],
+      ["detail", undefined, undefined],
+      ["about", undefined, undefined],
+      ["unasked", undefined, undefined],
+    ]);
+    const summary = formatCheck({ map: checked, matches, skippedLinks: 0 });
+    expect(summary).not.toContain("screens in your code");
+    expect(summary.split("\n").slice(0, 5)).toEqual([
+      "Matched 1 of 4 screens to their code (texts are read in the code's default language):",
+      "  Notes: ListViewController, Notes/ListViewController.swift:3 (by its view controller)",
+      "  Note: its view controller DetailViewController isn't declared once in the code",
+      "  About: its view controller AboutViewController isn't declared once in the code",
+      "  Launch: no view found",
+    ]);
+  });
+
+  it("doesn't count a link from a UIKit screen as missing from the code, since those aren't read yet", async () => {
+    const both = map(
+      [
+        screen("list", { name: "Notes", controller: viewController("ListViewController") }),
+        screen("detail", { name: "Note", controller: viewController("DetailViewController") }),
+      ],
+      [link("list", "detail", { trigger: "Tap Groceries", kind: "push" })],
+    );
+    const files = { ...UIKIT_APP, "Widget/DetailViewController.swift": "" };
+    const { map: checked } = checkMap(
+      both,
+      await readCode(await writeFiles(files), controllerTypeNames(both)),
+    );
+    const byId = new Map(checked.screens.map((each) => [each.id, each]));
+    expect(checked.screens.every((each) => each.source !== undefined)).toBe(true);
+    expect(checked.links.map((each) => linkInCode(each, byId))).toEqual(["not checkable"]);
+  });
+
+  it("ties a SwiftUI view shown in UIKit to that view, and never a UIKit screen to a SwiftUI view by its texts", async () => {
+    const mixed = map([
+      screen("settings", {
+        name: "Settings",
+        controller: { kind: "swiftUIView", module: "Notes", name: "SettingsView" },
+      }),
+      screen("home", { name: "Notes", controller: viewController("NotesViewController") }),
+    ]);
+    const code = await readCode(await writeApp(), controllerTypeNames(mixed));
+    const { map: checked, matches } = checkMap(mixed, code);
+    expect(checked.screens.map(({ id, view }) => [id, view])).toEqual([
+      ["settings", "SettingsView"],
+      ["home", undefined],
+    ]);
+    expect(checked.code?.unreached.map((view) => view.view)).not.toContain("SettingsView");
+    expect(matches.map((match) => match.kind)).toEqual(["sure", "none"]);
+  });
+
+  it("ties a SwiftUI view declared twice to neither, rather than guessing by its texts", async () => {
+    const twice = map([
+      screen("settings", {
+        name: "Settings",
+        controller: { kind: "swiftUIView", module: "Notes", name: "SettingsView" },
+      }),
+    ]);
+    const folder = await writeApp({ "SettingsCopy.swift": "struct SettingsView {}\n" });
+    const { matches } = checkMap(twice, await readCode(folder, controllerTypeNames(twice)));
+    expect(matches.map((match) => match.kind)).toEqual(["none"]);
+  });
+
+  it("says plainly when the folder holds neither SwiftUI screens nor the view controllers named", async () => {
+    const folder = await writeFiles({ "Notes/Other.swift": "class Other {}\n" });
+    await expect(readCode(folder, new Set(["ListViewController"]))).rejects.toThrow(
+      /No screens found in .*: no SwiftUI views, and no UIKit view controllers the map names\./,
+    );
+  });
+});

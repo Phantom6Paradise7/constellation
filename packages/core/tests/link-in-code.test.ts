@@ -18,4 +18,16 @@ describe("linkInCode", () => {
     expect(linkInCode(link("a", "c"), byId)).toBe("not checkable");
     expect(linkInCode(link("a", "b", { codeAmbiguous: true }), byId)).toBe("not checkable");
   });
+
+  it("can't check a link from or to a UIKit view controller, whose links aren't read in the code yet", () => {
+    const controller = { kind: "viewController", name: "ListViewController" } as const;
+    const uikit = screen("u", {
+      view: "ListViewController",
+      source: { file: "List.swift", line: 3 },
+      controller,
+    });
+    const withUIKit = new Map([...byId, [uikit.id, uikit]]);
+    expect(linkInCode(link("u", "a"), withUIKit)).toBe("not checkable");
+    expect(linkInCode(link("a", "u"), withUIKit)).toBe("not checkable");
+  });
 });

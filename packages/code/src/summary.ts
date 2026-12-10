@@ -1,4 +1,11 @@
-import { coverageText, groupBy, linkInCode, type Source, viewTitle } from "@codual/constellation-core";
+import {
+  coverageText,
+  groupBy,
+  linkInCode,
+  type Screen,
+  type Source,
+  viewTitle,
+} from "@codual/constellation-core";
 import type { CheckResult } from "./check.js";
 import type { ScreenMatch } from "./match.js";
 
@@ -13,7 +20,8 @@ export function formatCheck({ map, matches, skippedLinks }: CheckResult): string
   if (skippedLinks > 0)
     lines.push(`Left out ${skippedLinks} links the code opens in a way Constellation doesn't read yet.`);
   const code = map.code;
-  if (code !== undefined) {
+  // A UIKit app's code has no SwiftUI screens to count yet, so there's no count to give.
+  if (code !== undefined && code.views > 0) {
     lines.push(`${coverageText(code)}.`);
     if (code.unreached.length > 0) lines.push("Not reached yet:");
     for (const view of code.unreached) {
@@ -33,15 +41,23 @@ function linksLine(map: CheckResult["map"]): string {
   const found = states.get("found")?.length ?? 0;
   const checkable = found + (states.get("not found")?.length ?? 0);
   const unchecked = states.get("not checkable")?.length ?? 0;
-  return `Found ${found} of ${checkable} checkable links in the code; ${unchecked} can't be checked (ways back, the app's own, changes within one view, an end not matched, or more than one line that could open it).`;
+  return `Found ${found} of ${checkable} checkable links in the code; ${unchecked} can't be checked (ways back, the app's own, changes within one view, an end not matched or in UIKit, or more than one line that could open it).`;
 }
 
 function matchLine(match: ScreenMatch): string {
-  if (match.kind === "none") return `  ${match.screen.name}: no view found`;
+  if (match.kind === "none") return `  ${match.screen.name}: ${noViewWords(match.screen)}`;
   const { screen, view, confidence } = match;
   const sureness = `${Math.round(confidence * 100)}%`;
   if (match.kind === "unsure") return `  ${screen.name}: not sure (maybe ${view.name}, ${sureness})`;
-  return `  ${screen.name}: ${view.name}, ${at(view.source)} (${sureness})`;
+  const how = match.by === "viewController" ? "by its view controller" : sureness;
+  return `  ${screen.name}: ${view.name}, ${at(view.source)} (${how})`;
+}
+
+/** A UIKit screen's view controller not found in the code is named, so it can be looked for. */
+function noViewWords(screen: Screen): string {
+  const controller = screen.controller;
+  if (controller?.kind !== "viewController") return "no view found";
+  return `its view controller ${controller.name} isn't declared once in the code`;
 }
 
 const at = (source: Source) => `${source.file}:${source.line}`;

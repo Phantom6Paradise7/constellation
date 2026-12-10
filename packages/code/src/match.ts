@@ -8,6 +8,7 @@ import {
 } from "@codual/constellation-core";
 import type { CodeApp, CodeLink, CodeView } from "./code-app.js";
 import { hasText, normalized } from "./texts.js";
+import { matchByController } from "./uikit/controller-match.js";
 
 /** What a screen shows that its view's code may write: its title, and its elements' ids and labels. */
 export type SignalKind = "title" | "id" | "label";
@@ -28,18 +29,23 @@ const MIN_LEAD = 0.2;
 const MIN_EVIDENCE = 3;
 const TAP = "Tap ";
 
+/** How a screen's view was found: by the view controller the app showed it with, or by the texts it shows. */
+export type MatchedBy = "viewController" | "texts";
+
 /**
  * The view bearing out most of a screen's signals, with the share of them (by weight) it bears out; `unsure` when it
  * doesn't bear out enough, another view comes too close, or there's too little to go on; `none` when no view bears
- * out any.
+ * out any. A view found by the screen's view controller is sure.
  */
 export type ScreenMatch =
-  | { kind: "sure" | "unsure"; screen: Screen; view: CodeView; confidence: number }
+  | { kind: "sure" | "unsure"; by: MatchedBy; screen: Screen; view: CodeView; confidence: number }
   | { kind: "none"; screen: Screen };
 
-/** The view that draws each screen, by what the screen shows. */
+/** The view that draws each screen, by its view controller when that tells, else by what the screen shows. */
 export function matchScreens(map: ConstellationMap, code: CodeApp): ScreenMatch[] {
-  return map.screens.map((screen) => bestView(screen, shownSignals(screen), code.views));
+  return map.screens.map(
+    (screen) => matchByController(screen, code) ?? bestView(screen, shownSignals(screen), code.views),
+  );
 }
 
 /**
@@ -87,7 +93,7 @@ function bestView(screen: Screen, signals: readonly Signal[], views: readonly Co
   const lead = confidence - weightOf(next?.borne ?? []) / total;
   const isEnough = weightOf(best.borne) >= MIN_EVIDENCE || best.borne.some((signal) => signal.kind === "id");
   const isSure = confidence >= MIN_SHARE && lead >= MIN_LEAD && isEnough;
-  return { kind: isSure ? "sure" : "unsure", screen, view: best.view, confidence };
+  return { kind: isSure ? "sure" : "unsure", by: "texts", screen, view: best.view, confidence };
 }
 
 const weightOf = (signals: readonly Signal[]) =>

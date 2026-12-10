@@ -14,6 +14,7 @@ import {
 } from "@codual/constellation-core";
 import { type CodeApp, type CodeLink, readCode } from "./code-app.js";
 import { matchLinks, matchScreens, type ScreenMatch } from "./match.js";
+import { controllerTypeNames } from "./uikit/controller-match.js";
 
 export interface CheckResult {
   map: ConstellationMap;
@@ -90,7 +91,8 @@ export async function checkProject(folder: string, mapFolder: string): Promise<C
     }
     throw error;
   });
-  const result = checkMap(parseMap(text), await readCode(folder));
+  const map = parseMap(text);
+  const result = checkMap(map, await readCode(folder, controllerTypeNames(map)));
   // Written beside it, then renamed over it, so a page reading the map never sees half a file.
   const written = `${mapFile}.${process.pid}.tmp`;
   await writeFile(written, serializeMap(result.map));

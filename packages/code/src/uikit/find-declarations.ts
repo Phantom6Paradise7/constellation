@@ -1,0 +1,29 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import type { Source } from "@codual/constellation-core";
+import { listSwiftFiles } from "./swift-files.js";
+import { type TypeKind, typeDeclarations } from "./type-declarations.js";
+
+/** Where a class or struct is declared. */
+export interface Declared extends Source {
+  kind: TypeKind;
+}
+
+/** Where each of the names is declared as a class or struct in the folder's Swift files; a name declared nowhere is left out. */
+export async function findDeclarations(
+  folder: string,
+  names: ReadonlySet<string>,
+): Promise<Map<string, Declared[]>> {
+  const found = new Map<string, Declared[]>();
+  if (names.size === 0) return found;
+  for (const file of await listSwiftFiles(folder)) {
+    const text = await readFile(path.join(folder, file), "utf8");
+    for (const { kind, name, line } of typeDeclarations(text)) {
+      if (!names.has(name)) continue;
+      const declared = found.get(name) ?? [];
+      declared.push({ kind, file, line });
+      found.set(name, declared);
+    }
+  }
+  return found;
+}

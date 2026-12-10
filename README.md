@@ -166,16 +166,17 @@ the variable `token` names, but any other secret in your terminal is still saved
 
 ## Limits
 
-- **Code links need SwiftUI.** "This screen is this view, at this line" is found by matching the text on screen
-  to the text in your code, in its default language only. UIKit screens aren't linked yet. The map and
-  screenshots are still made.
+- **Code links need SwiftUI or UIKit in Swift.** "This screen is this view, at this line" is found by matching the
+  text on screen to the text in your code, in its default language only. A UIKit screen is linked to the Swift class
+  of its view controller instead, when that class is declared once; which line opens it isn't found yet, and
+  Objective-C isn't read. The map and screenshots are still made.
 - **Nothing is tied to your commits.** The map changes only when you run `explore` or `check`.
 
 ## Packages
 
 - `packages/core`: the map file format.
 - `packages/explore`: the tools the agent explores with, over MCP, and the map they record.
-- `packages/code`: the code check, which ties the map to your app's SwiftUI code.
+- `packages/code`: the code check, which ties the map to your app's SwiftUI and UIKit code.
 - `packages/server`: the local server behind the map page.
 - `apps/web`: the map page in your browser.
 - `apps/cli`: the `constellation` command.

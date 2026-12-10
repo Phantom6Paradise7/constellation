@@ -28,6 +28,7 @@ const codeWith = (links: CodeLink[]): CodeApp => ({
   starts: [],
   names: new Map(),
   skippedLinks: 0,
+  declarations: new Map(),
 });
 
 /** Home and Detail, each sure of its view by an id only it gives. */

@@ -22,7 +22,9 @@ export function TopBar({ model, view, onViewChange }: TopBarProps) {
       {model && (
         <>
           <p className="font-mono text-xs text-muted-foreground">{sizeOf(model)}</p>
-          {model.map.code && <p className="text-xs text-muted-foreground">{coverageText(model.map.code)}</p>}
+          {model.map.code && model.map.code.views > 0 && (
+            <p className="text-xs text-muted-foreground">{coverageText(model.map.code)}</p>
+          )}
           <fieldset className="ml-2 flex rounded-lg border border-border p-0.5">
             <legend className="sr-only">View</legend>
             {VIEWS.map((each) => (

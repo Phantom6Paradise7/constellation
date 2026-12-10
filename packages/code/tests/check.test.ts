@@ -174,8 +174,8 @@ describe("checkProject", () => {
     );
   });
 
-  it("says plainly when the folder holds no SwiftUI screens", async () => {
+  it("says plainly when the folder holds no screens", async () => {
     const folder = await writeApp(Object.fromEntries(Object.keys(NOTES_APP).map((file) => [file, null])));
-    await expect(readCode(folder)).rejects.toThrow(/No SwiftUI screens found/);
+    await expect(readCode(folder)).rejects.toThrow(/No screens found/);
   });
 });
