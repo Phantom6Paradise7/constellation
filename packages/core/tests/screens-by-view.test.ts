@@ -33,6 +33,16 @@ describe("oneScreenPerView", () => {
     ]);
   });
 
+  it("keeps the purpose the agent gave any of the joined screens, and names their states by it", () => {
+    const named = { ...open, purpose: "Share the table" };
+    const shown = oneScreenPerView(map([named, create]));
+    expect(shown.screens[0]).toMatchObject({ name: "Create a table", purpose: "Share the table" });
+    expect(shown.screens[0]?.states.map(({ key }) => key)).toEqual([
+      "Create a table",
+      "Share the table; code shown",
+    ]);
+  });
+
   it("keeps screens of different views, or of none, apart", () => {
     const other = screen("other", { name: "Other", ...drawnBy("TableSheet", 90) });
     const unknown = screen("unknown");

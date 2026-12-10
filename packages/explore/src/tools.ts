@@ -1,3 +1,4 @@
+import { MAX_PURPOSE_LENGTH, screenLabel } from "@codual/constellation-core";
 import { formatScreen } from "@codual/runner";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
@@ -7,7 +8,7 @@ import { describeStop } from "./stops.js";
 import { untried } from "./tappables.js";
 
 /** The tools the agent may call, by name; nothing else is offered to it. */
-export const TOOL_NAMES = ["look", "tap", "back", "type", "ask", "done"] as const;
+export const TOOL_NAMES = ["look", "tap", "back", "type", "name", "ask", "done"] as const;
 
 const MAX_TEXT_LENGTH = 500;
 const MAX_QUESTION_LENGTH = 200;
@@ -16,6 +17,21 @@ const PLAIN_LINE = /^[^\p{Cc}]+$/u;
 /** How a reason to stop early starts: the agent can't go on, say because sign-in is needed or what's left is risky. */
 export const BLOCKED = "blocked:";
 const NO_INPUT = z.strictObject({});
+/** A purpose is a short name, not a description: "Choose languages", "Article", "Checkout". */
+const MAX_PURPOSE_WORDS = 4;
+const purposeInput = z.strictObject({
+  purpose: z
+    .string()
+    .trim()
+    .min(1)
+    .max(MAX_PURPOSE_LENGTH)
+    .regex(PLAIN_LINE, "Name it in one line of plain text.")
+    .refine(
+      (purpose) => purpose.split(/\s+/).length <= MAX_PURPOSE_WORDS,
+      `Name it in at most ${MAX_PURPOSE_WORDS} words.`,
+    )
+    .describe('What the screen is for, in 1 to 4 words, such as "Choose languages" or "Article".'),
+});
 const tapInput = z.strictObject({
   element: z
     .string()
@@ -63,6 +79,15 @@ export function registerTools(server: McpServer, exploration: Exploration): void
       inputSchema: z.strictObject({ text: z.string().min(1).max(MAX_TEXT_LENGTH) }),
     },
     ({ text }) => answer(() => exploration.type(text)),
+  );
+  server.registerTool(
+    "name",
+    {
+      description:
+        "Names the screen shown now by what it is for, not the text it shows, then shows the screen. Name each screen once, when it says it isn't named yet.",
+      inputSchema: purposeInput,
+    },
+    ({ purpose }) => answer(async () => exploration.namePurpose(purpose)),
   );
   server.registerTool(
     "ask",
@@ -128,12 +153,15 @@ export function doneRefusal(
 /** The screen as the agent reads it: which screen, what is left to try and where, and its elements. */
 export function describeSighting(sighting: Sighting): string {
   const { screen, view, elements, stop } = sighting;
-  const where = `${screen.id} "${screen.name}"`;
+  const where = `${screen.id} "${screenLabel(screen)}"`;
   const lines = [
     view === "overlay" ? `A menu open over screen ${where}.` : `Screen ${where} (${view}).`,
     toDo(sighting),
   ];
-  if (stop !== undefined) lines.push(`Exploring has stopped: ${describeStop(stop)} Call done now.`);
+  const isUnnamed = screen.purpose === undefined && view !== "overlay";
+  if (isUnnamed) lines.push("Not named yet: call name with what this screen is for, in 1 to 4 words.");
+  const next = isUnnamed ? "Name this screen, then call done." : "Call done now.";
+  if (stop !== undefined) lines.push(`Exploring has stopped: ${describeStop(stop)} ${next}`);
   lines.push(SCREEN_NOTE, formatScreen(elements));
   return lines.join("\n");
 }

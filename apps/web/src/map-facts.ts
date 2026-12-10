@@ -6,11 +6,16 @@ import {
   type Screen,
   type ScreenState,
   type Source,
+  screenLabel,
   type Tappable,
   type UnreachedView,
   viewTitle,
 } from "@codual/constellation-core";
 import { counted, joinDetails } from "./words.js";
+
+/** A screen's label for people, when there is a screen. */
+export const labelOf = (screen: Screen | undefined): string | undefined =>
+  screen === undefined ? undefined : screenLabel(screen);
 
 /** The screen the app opened on: the one seen first. Undefined for a map with no screens. */
 export function startScreen(map: ConstellationMap): Screen | undefined {

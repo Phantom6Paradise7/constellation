@@ -1,4 +1,4 @@
-import { coverageText, type Screen } from "@codual/constellation-core";
+import { coverageText, type Screen, screenLabel } from "@codual/constellation-core";
 import { type ReactNode, useEffect } from "react";
 import { CappedNote } from "./capped-note.js";
 import { coverState, exploredAt, screenDetail } from "./map-facts.js";
@@ -102,7 +102,7 @@ function ScreenTile({ screen, area, isSelected }: ScreenTileProps) {
     <a href={screenHref(screen.id)} aria-current={isSelected ? "true" : undefined} className="group block">
       <Phone image={coverState(screen).image} alt="" isSelected={isSelected} />
       <span className="mt-3 flex items-baseline justify-between gap-2">
-        <span className="truncate text-sm font-medium group-hover:underline">{screen.name}</span>
+        <span className="truncate text-sm font-medium group-hover:underline">{screenLabel(screen)}</span>
         {more > 0 && (
           <span className="shrink-0 text-[11px] text-muted-foreground">+{counted(more, "state")}</span>
         )}

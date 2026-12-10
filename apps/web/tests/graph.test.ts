@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapGraph, screenLabel } from "../src/graph.js";
+import { mapGraph, screenReaderLabel } from "../src/graph.js";
 import { mapModel } from "../src/map-model.js";
 import { checkedMap, sampleMap } from "./helpers/maps.js";
 
@@ -42,9 +42,9 @@ describe("mapGraph", () => {
   });
 });
 
-describe("screenLabel", () => {
+describe("screenReaderLabel", () => {
   it("says only the name for a plain screen", () => {
     const detail = sampleMap().screens.find((screen) => screen.id === "detail")!;
-    expect(screenLabel(detail, undefined)).toBe("Detail");
+    expect(screenReaderLabel(detail, undefined)).toBe("Detail");
   });
 });

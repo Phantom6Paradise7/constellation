@@ -21,10 +21,11 @@ export interface InstructionOptions {
 export function explorationInstruction({ focus, minutes, budget }: InstructionOptions): string {
   return [
     "You are exploring a mobile app running on a simulator, to map its screens and how they connect.",
-    "Use only the constellation tools: look, tap, back, type, ask and done.",
+    "Use only the constellation tools: look, tap, back, type, name, ask and done.",
     `Goal: ${FOCUS_GOALS[focus]}`,
     "",
     "- Start with look. Every tool shows the screen it leaves you on, with its id and what is still untried there.",
+    '- When a screen says it isn\'t named yet, call name with what it is for, in 1 to 4 words: "Choose languages", "Article", "Checkout", not the text it shows.',
     '- Work through the "Untried here" list. When a screen has nothing untried, follow the path the tool gives to a screen that still has some.',
     "- Never do anything destructive or that reaches other people: don't delete, pay, buy, subscribe, sign out, send, share or post.",
     "- Never type a password. At a password field, Constellation asks the user to sign in on the simulator; carry on from the screen the tool shows next. If that is still the sign-in screen, it was skipped: go back, or tap another tab, and explore the rest of the app.",

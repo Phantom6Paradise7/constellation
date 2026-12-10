@@ -1,6 +1,7 @@
 import { groupBy } from "./group-by.js";
 import { compareText } from "./map-file.js";
 import type { ConstellationMap, Link, Screen, ScreenState, Tappable } from "./schema.js";
+import { screenLabel } from "./screen-label.js";
 
 /**
  * The map with the screens one code view draws shown as one screen, each of their states named after the screen it
@@ -22,17 +23,22 @@ export function oneScreenPerView(map: ConstellationMap): ConstellationMap {
 
 const viewKey = (screen: Screen) => `view ${screen.source?.file}:${screen.source?.line}`;
 
-/** One screen as it is; several as the first seen, keeping its name, with all their states. */
+/**
+ * One screen as it is; several as the first seen, keeping its name, with all their states, each named by its screen's
+ * label. Its purpose is the first one the agent gave any of them.
+ */
 function joinScreens(group: readonly Screen[]): Screen {
   const [only, ...others] = group;
   if (only === undefined) throw new Error("A group of screens is never empty.");
   if (others.length === 0) return only;
   const ordered = [...group].sort((a, b) => firstSeen(a) - firstSeen(b) || compareText(a.id, b.id));
   const [first = only] = ordered;
+  const purpose = ordered.find((screen) => screen.purpose !== undefined)?.purpose;
   return {
     ...first,
+    ...(purpose === undefined ? {} : { purpose }),
     states: ordered.flatMap((screen, index) =>
-      screen.states.map((state) => namedState(state, screen.name, index)),
+      screen.states.map((state) => namedState(state, screenLabel(screen), index)),
     ),
     tappables: uniqueByKey(ordered.flatMap((screen) => screen.tappables)),
   };

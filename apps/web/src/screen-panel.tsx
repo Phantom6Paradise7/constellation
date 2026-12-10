@@ -1,8 +1,16 @@
-import { type Link, linkInCode, type Screen, type ScreenState, viewTitle } from "@codual/constellation-core";
+import {
+  type Link,
+  linkInCode,
+  type Screen,
+  type ScreenState,
+  screenLabel,
+  viewTitle,
+} from "@codual/constellation-core";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import {
   codeLine,
   LINK_IN_CODE_WORDS,
+  labelOf,
   linksInto,
   linksOutOf,
   overlays,
@@ -63,7 +71,7 @@ export function ScreenPanel({ model, screen, onSelect, onClose }: ScreenPanelPro
             tabIndex={-1}
             className="truncate text-base font-semibold outline-none"
           >
-            {screen.name}
+            {screenLabel(screen)}
           </h2>
           <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
             {screenDetail(screen, areas.get(screen.id))}
@@ -143,7 +151,7 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 }
 
 const stateName = (screen: Screen, state: ScreenState) =>
-  `${screen.name}, ${state.kind}${state.key === "" ? "" : `: ${state.key}`}`;
+  `${screenLabel(screen)}, ${state.kind}${state.key === "" ? "" : `: ${state.key}`}`;
 
 function Pictures({ screen, states }: { screen: Screen; states: readonly ScreenState[] }) {
   return (
@@ -217,7 +225,7 @@ function LinkList({ links, other, byId, isChecked, onSelect, none }: LinkListPro
             onClick={() => onSelect(other(link))}
             className="w-full rounded-md px-2 py-1.5 text-left hover:bg-accent"
           >
-            <span className="block text-sm font-medium">{byId.get(other(link))?.name ?? other(link)}</span>
+            <span className="block text-sm font-medium">{labelOf(byId.get(other(link))) ?? other(link)}</span>
             <span className="block text-xs text-muted-foreground">{link.trigger}</span>
             {isChecked && <LinkCode link={link} byId={byId} />}
           </button>

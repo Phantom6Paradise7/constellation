@@ -1,3 +1,4 @@
+import { screenLabel } from "@codual/constellation-core";
 import { useId } from "react";
 import { coverState } from "./map-facts.js";
 import type { MapModel } from "./map-model.js";
@@ -31,7 +32,7 @@ export function PathCard({ path, areas, onShow }: PathCardProps) {
       <p className="mt-1 text-sm text-muted-foreground">{pathSummary(path)}</p>
       <div className="mt-4 grid grid-cols-3 gap-2 rounded-lg bg-muted p-3">
         {path.screens.slice(0, MAX_PICTURES).map((screen) => (
-          <Phone key={screen.id} image={coverState(screen).image} alt={screen.name} />
+          <Phone key={screen.id} image={coverState(screen).image} alt={screenLabel(screen)} />
         ))}
       </div>
       <ol className="mt-4 divide-y divide-border">
@@ -42,7 +43,7 @@ export function PathCard({ path, areas, onShow }: PathCardProps) {
             </span>
             <div className="min-w-0 flex-1">
               <a href={screenHref(screen.id)} className="hover:underline">
-                {screen.name}
+                {screenLabel(screen)}
               </a>
               {path.links[index] && (
                 <span className="block text-xs text-muted-foreground">{path.links[index].trigger}</span>

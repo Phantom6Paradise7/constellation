@@ -16,6 +16,7 @@ export {
   linkKindSchema,
   linkSchema,
   MAP_VERSION,
+  MAX_PURPOSE_LENGTH,
   mapSchema,
   type Opening,
   openingSchema,
@@ -34,4 +35,5 @@ export {
   type UnreachedView,
   unreachedViewSchema,
 } from "./schema.js";
+export { screenLabel } from "./screen-label.js";
 export { oneScreenPerView } from "./screens-by-view.js";

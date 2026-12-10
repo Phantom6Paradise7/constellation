@@ -1,3 +1,4 @@
+import { screenLabel } from "@codual/constellation-core";
 import { Handle, type NodeProps, Position } from "@xyflow/react";
 import type { ScreenNode } from "./graph.js";
 import { coverState } from "./map-facts.js";
@@ -10,7 +11,7 @@ export function ScreenThumb({ data, selected }: NodeProps<ScreenNode>) {
       <Handle type="target" position={Position.Top} isConnectable={false} className="invisible" />
       <Phone image={coverState(data.screen).image} alt="" isSelected={selected} />
       <p className="mt-1.5 line-clamp-2 w-full text-center text-[10px] leading-3 font-medium">
-        {data.screen.name}
+        {screenLabel(data.screen)}
       </p>
       <Handle type="source" position={Position.Bottom} isConnectable={false} className="invisible" />
     </div>

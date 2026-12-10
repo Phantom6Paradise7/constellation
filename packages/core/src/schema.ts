@@ -62,10 +62,19 @@ export const controllerNameSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("unresolved"), rawName: z.string().min(1) }),
 ]);
 
+/** The longest purpose a screen can be named with, in characters. */
+export const MAX_PURPOSE_LENGTH = 40;
+
 export const screenSchema = z.strictObject({
   /** Stays the same across runs, so links and history can refer to it. */
   id: z.string().min(1),
+  /** The name it shows, such as its title; the code check matches it against the code's text. */
   name: z.string().min(1),
+  /**
+   * What it is for, in a few words, as the exploring agent named it, such as "Choose languages"; shown in place of
+   * `name` (see `screenLabel`). Kept across runs.
+   */
+  purpose: z.string().min(1).max(MAX_PURPOSE_LENGTH).optional(),
   states: z.array(screenStateSchema).min(1),
   /** Missing in maps written before tappables were kept; read as none tried yet. */
   tappables: z.array(tappableSchema).default([]),
@@ -125,8 +134,8 @@ export const codeCoverageSchema = z.strictObject({
 
 /**
  * Version 2 added state keys, overlays and how each element is tried; version 3 the `auto` link kind; version 4 the
- * code check (screens' views and the code's unreached screens); version 5 each screen's view controller. Older maps still read, but a version 1 map's screen
- * ids came from an older fingerprint.
+ * code check (screens' views and the code's unreached screens); version 5 each screen's view controller and purpose.
+ * Older maps still read, but a version 1 map's screen ids came from an older fingerprint.
  */
 export const MAP_VERSION = 5;
 /** The first version whose screen ids today's fingerprint still gives. */

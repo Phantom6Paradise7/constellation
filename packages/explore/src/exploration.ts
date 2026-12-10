@@ -7,6 +7,7 @@ import {
   MAP_VERSION,
   type Screen,
   type ScreenState,
+  screenLabel,
   type Tappable,
 } from "@codual/constellation-core";
 import {
@@ -299,6 +300,21 @@ export class Exploration {
     };
   }
 
+  /**
+   * Names the screen in view by what it is for, as the agent sees it. Kept across runs; naming it again replaces it.
+   * Not an action, since nothing on screen changes, but taken in turn, so a step still recording can't undo it.
+   */
+  namePurpose(purpose: string): Promise<Sighting> {
+    return this.inTurn(async () => {
+      const current = this.current;
+      if (current === undefined) throw new Error("Look at the screen first.");
+      const screen = { ...(this.screens.get(current.screen.id) ?? current.screen), purpose };
+      this.screens.set(screen.id, screen);
+      this.current = { ...current, screen };
+      return { ...this.current, stop: this.stop };
+    });
+  }
+
   private act(plan: (before: Sighting) => Step): Promise<Sighting> {
     return this.inTurn(async () => {
       const before = this.current ?? (await this.observe());
@@ -440,9 +456,7 @@ export class Exploration {
         ? undefined
         : nearestFrontier(screen.id, this.tappablesByScreen(), [...this.links.values()]);
     const elsewhere =
-      frontier === undefined
-        ? undefined
-        : { ...frontier, name: this.screens.get(frontier.screen)?.name ?? "" };
+      frontier === undefined ? undefined : { ...frontier, name: labelOf(this.screens.get(frontier.screen)) };
     return { screen, ...inView, elsewhere, stop: this.stop };
   }
 
@@ -519,3 +533,5 @@ function tapOn(
 }
 
 const linkKey = (from: string, to: string, trigger: string) => JSON.stringify([from, to, trigger]);
+
+const labelOf = (screen: Screen | undefined) => (screen === undefined ? "" : screenLabel(screen));

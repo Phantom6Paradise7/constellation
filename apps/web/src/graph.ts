@@ -1,6 +1,13 @@
-import { groupBy, type Link, type LinkInCode, linkInCode, type Screen } from "@codual/constellation-core";
+import {
+  groupBy,
+  type Link,
+  type LinkInCode,
+  linkInCode,
+  type Screen,
+  screenLabel,
+} from "@codual/constellation-core";
 import type { Edge, Node } from "@xyflow/react";
-import { LINK_IN_CODE_WORDS, overlays, screenStates } from "./map-facts.js";
+import { LINK_IN_CODE_WORDS, labelOf, overlays, screenStates } from "./map-facts.js";
 import type { MapModel } from "./map-model.js";
 import { counted } from "./words.js";
 
@@ -33,7 +40,7 @@ export function mapGraph({ map, byId, order, start, launch }: MapModel): MapGrap
       id: screen.id,
       type: "screen",
       position: { x: 0, y: 0 },
-      ariaLabel: screenLabel(screen, roleOf(screen)),
+      ariaLabel: screenReaderLabel(screen, roleOf(screen)),
       ariaRole: "button",
       data: { screen },
     })),
@@ -54,8 +61,8 @@ function screenSummary(screen: Screen): string {
 }
 
 /** What a screen reader says for a screen on the map; `role` is "start screen" or "launch screen", if either. */
-export function screenLabel(screen: Screen, role: string | undefined): string {
-  return [screen.name, screenSummary(screen), role].filter(Boolean).join(", ");
+export function screenReaderLabel(screen: Screen, role: string | undefined): string {
+  return [screenLabel(screen), screenSummary(screen), role].filter(Boolean).join(", ");
 }
 
 function linkEdge(id: string, links: readonly Link[], byId: MapModel["byId"], isChecked: boolean): LinkEdge {
@@ -69,7 +76,7 @@ function linkEdge(id: string, links: readonly Link[], byId: MapModel["byId"], is
     type: "link",
     source: first.from,
     target: first.to,
-    ariaLabel: `${label}: ${byId.get(first.from)?.name} to ${byId.get(first.to)?.name}`,
+    ariaLabel: `${label}: ${labelOf(byId.get(first.from))} to ${labelOf(byId.get(first.to))}`,
     data: { label, inCode },
   };
 }

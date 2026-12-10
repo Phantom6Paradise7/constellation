@@ -1,4 +1,5 @@
 import type { Screen } from "@codual/constellation-core";
+import { labelOf } from "./map-facts.js";
 import type { MapIndex } from "./map-index.js";
 
 export const HOME_AREA = "Home";
@@ -25,7 +26,7 @@ export function screenAreas(
     areas.set(id, area);
     queue.push(id);
   };
-  for (const link of forward(start.id)) reach(link.to, byId.get(link.to)?.name ?? link.to);
+  for (const link of forward(start.id)) reach(link.to, labelOf(byId.get(link.to)) ?? link.to);
   for (const id of queue) {
     const area = areas.get(id) ?? HOME_AREA;
     for (const link of forward(id)) reach(link.to, area);

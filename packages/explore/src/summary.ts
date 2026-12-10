@@ -1,4 +1,4 @@
-import type { Screen } from "@codual/constellation-core";
+import { type Screen, screenLabel } from "@codual/constellation-core";
 import type { Spend } from "./agents.js";
 import type { ExploreResult } from "./explore.js";
 import { describeStop, untriedBecause } from "./stops.js";
@@ -28,7 +28,7 @@ function leftOn(screen: Screen, untriedReason: string): string[] {
     ...listed("untried", named("untried"), untriedReason),
     ...listed("skipped", named("skipped-risky"), SKIPPED_REASON),
   ];
-  return parts.length === 0 ? [] : [`  ${screen.name}: ${parts.join("; ")}`];
+  return parts.length === 0 ? [] : [`  ${screenLabel(screen)}: ${parts.join("; ")}`];
 }
 
 const listed = (label: string, names: readonly string[], reason: string) =>

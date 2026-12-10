@@ -1,4 +1,5 @@
-import type { Link, Screen } from "@codual/constellation-core";
+import { type Link, type Screen, screenLabel } from "@codual/constellation-core";
+import { labelOf } from "./map-facts.js";
 import type { MapIndex } from "./map-index.js";
 import { counted, joinDetails, listOf } from "./words.js";
 
@@ -91,20 +92,20 @@ function wayTo(end: Link, arrivedBy: ReadonlyMap<string, Link>): Link[] {
   return links.reverse();
 }
 
-export const pathTitle = (path: MapPath) => `${path.screens[0]?.name} to ${path.screens.at(-1)?.name}`;
+export const pathTitle = (path: MapPath) => `${labelOf(path.screens[0])} to ${labelOf(path.screens.at(-1))}`;
 
 /**
  * How long the path is and the screen under the start it goes through, which tells apart two paths with the same
  * ends: "3 screens · Join a table".
  */
 export function pathDetail(path: MapPath): string {
-  const via = path.screens.length > 2 ? path.screens[1]?.name : undefined;
+  const via = path.screens.length > 2 ? labelOf(path.screens[1]) : undefined;
   return joinDetails([counted(path.screens.length, "screen"), via]);
 }
 
 /** One sentence on what the path passes through. */
 export function pathSummary(path: MapPath): string {
-  const between = path.screens.slice(1, -1).map((screen) => screen.name);
+  const between = path.screens.slice(1, -1).map(screenLabel);
   return between.length === 0
     ? "One step, with no screens in between."
     : `Passes through ${listOf(between)}.`;

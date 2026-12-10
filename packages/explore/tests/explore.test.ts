@@ -96,7 +96,7 @@ describe("explore with a scripted agent over the MCP server", () => {
       { budget: { maxActions: 1, maxActionsWithoutNewScreen: 10 } },
     );
     expect(transcript?.answers[0]?.text).toMatch(
-      /Exploring has stopped: The limit on actions was reached\. Call done/,
+      /Exploring has stopped: The limit on actions was reached\. Name this screen, then call done/,
     );
     expect(result.actions).toBe(1);
     expect(formatSummary(result)).toMatch(/untried Settings \(ran out of actions\)/);
