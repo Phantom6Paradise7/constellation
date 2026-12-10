@@ -117,6 +117,42 @@ describe("the code check on UIKit screens", () => {
     expect(matches.map((match) => match.kind)).toEqual(["none"]);
   });
 
+  it("ties a screen to a Swift class renamed with @objc(Name), which the app knows by that name", async () => {
+    const renamed = map([
+      screen("places", {
+        name: "Places",
+        controller: { kind: "viewController", name: "WMFPlacesViewController" },
+      }),
+    ]);
+    const files = {
+      "Places/PlacesViewController.swift":
+        "import UIKit\n\n@objc(WMFPlacesViewController)\nclass PlacesViewController: UIViewController {}\n",
+    };
+    const { map: checked } = checkMap(
+      renamed,
+      await readCode(await writeFiles(files), controllerTypeNames(renamed)),
+    );
+    expect(checked.screens.map(({ view, source }) => [view, source])).toEqual([
+      ["PlacesViewController", { file: "Places/PlacesViewController.swift", line: 4 }],
+    ]);
+  });
+
+  it("doesn't take a renamed class for a Swift class the app names with its module", async () => {
+    const named = map([screen("places", { name: "Places", controller: viewController("PlacesController") })]);
+    const files = {
+      "Places/PlacesController.swift": "import UIKit\n\nclass PlacesController: UIViewController {}\n",
+      "Legacy/LegacyController.swift":
+        "@objc(PlacesController)\nclass LegacyController: UIViewController {}\n",
+    };
+    const { map: checked } = checkMap(
+      named,
+      await readCode(await writeFiles(files), controllerTypeNames(named)),
+    );
+    expect(checked.screens.map(({ source }) => source)).toEqual([
+      { file: "Places/PlacesController.swift", line: 3 },
+    ]);
+  });
+
   it("says plainly when the folder holds neither SwiftUI screens nor the view controllers named", async () => {
     const folder = await writeFiles({ "Notes/Other.swift": "class Other {}\n" });
     await expect(readCode(folder, new Set(["ListViewController"]))).rejects.toThrow(

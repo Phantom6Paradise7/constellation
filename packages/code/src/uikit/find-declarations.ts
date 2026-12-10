@@ -4,9 +4,10 @@ import type { Source } from "@codual/constellation-core";
 import { listSwiftFiles } from "./swift-files.js";
 import { type TypeKind, typeDeclarations } from "./type-declarations.js";
 
-/** Where a class or struct is declared. */
+/** Where a class or struct is declared, and the name its code writes. */
 export interface Declared extends Source {
   kind: TypeKind;
+  swiftName: string;
 }
 
 /** Where each of the names is declared as a class or struct in the folder's Swift files; a name declared nowhere is left out. */
@@ -18,10 +19,10 @@ export async function findDeclarations(
   if (names.size === 0) return found;
   for (const file of await listSwiftFiles(folder)) {
     const text = await readFile(path.join(folder, file), "utf8");
-    for (const { kind, name, line } of typeDeclarations(text)) {
+    for (const { kind, name, swiftName, line } of typeDeclarations(text)) {
       if (!names.has(name)) continue;
       const declared = found.get(name) ?? [];
-      declared.push({ kind, file, line });
+      declared.push({ kind, swiftName, file, line });
       found.set(name, declared);
     }
   }

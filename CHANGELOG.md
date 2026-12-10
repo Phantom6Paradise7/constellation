@@ -23,7 +23,8 @@ Unreleased. The `@codual/runner` sections below are its releases from before it 
 - `constellation explore` asks the running app, through Apple's debugger, which view controller shows each new
   screen, and records it in the map. Map version 5; older maps still read.
 - `constellation check` ties a UIKit screen to the Swift class of its view controller, when that class is declared
-  once, and a SwiftUI view shown in UIKit to that view. A UIKit-only app no longer stops the check.
+  once (also under the name `@objc(Name)` gives it), and a SwiftUI view shown in UIKit to that view. A UIKit-only
+  app no longer stops the check.
 - `constellation explore` reads `constellation.json` beside the project: launch arguments and environment variables
   for the app's test mode, and an optional token from the environment, passed to the app as
   `CONSTELLATION_AUTH_TOKEN`. `constellation run` stops when that file isn't valid, since it names the secrets to keep

@@ -21,11 +21,15 @@ export function matchByController(screen: Screen, code: CodeApp): ScreenMatch | 
   if (controller === undefined || controller.kind === "unresolved") return undefined;
   // A view controller is a class; a SwiftUI view is a struct.
   const kind = controller.kind === "viewController" ? "class" : "struct";
-  const declared = (code.declarations.get(controller.name) ?? []).filter((each) => each.kind === kind);
+  // UIKit names a Swift class with its module (`Notes.ListViewController`), one renamed with `@objc(Name)` by that alone.
+  const isRenamed = controller.kind === "viewController" && controller.module === undefined;
+  const declared = (code.declarations.get(controller.name) ?? []).filter(
+    (each) => each.kind === kind && (each.swiftName !== controller.name) === isRenamed,
+  );
   if (declared.length > 1) return { kind: "none", screen };
   const [only] = declared;
   const swiftUIView = controller.kind === "swiftUIView" ? onlyOne(code.views, controller.name) : undefined;
-  const view = swiftUIView ?? (only === undefined ? undefined : declaredView(controller.name, only));
+  const view = swiftUIView ?? (only === undefined ? undefined : declaredView(only));
   if (view !== undefined) return { kind: "sure", by: "viewController", screen, view, confidence: 1 };
   return controller.kind === "viewController" ? { kind: "none", screen } : undefined;
 }
@@ -40,6 +44,6 @@ function onlyOne(views: readonly CodeView[], name: string): CodeView | undefined
 }
 
 /** A class or struct found by name, as a view: its texts aren't read, since its name already says which it is. */
-function declaredView(name: string, { file, line }: Declared): CodeView {
-  return { id: `${file}:${line}`, name, source: { file, line }, texts: textIndex([]) };
+function declaredView({ swiftName, file, line }: Declared): CodeView {
+  return { id: `${file}:${line}`, name: swiftName, source: { file, line }, texts: textIndex([]) };
 }

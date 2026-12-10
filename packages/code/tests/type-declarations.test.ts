@@ -13,10 +13,10 @@ final class ListViewController: UITableViewController {
 class CaféViewController: UIViewController {}
 `;
     expect(typeDeclarations(text)).toEqual([
-      { kind: "class", name: "ListViewController", line: 3 },
-      { kind: "struct", name: "Row", line: 4 },
-      { kind: "class", name: "DetailViewController", line: 7 },
-      { kind: "class", name: "CaféViewController", line: 8 },
+      { kind: "class", name: "ListViewController", swiftName: "ListViewController", line: 3 },
+      { kind: "struct", name: "Row", swiftName: "Row", line: 4 },
+      { kind: "class", name: "DetailViewController", swiftName: "DetailViewController", line: 7 },
+      { kind: "class", name: "CaféViewController", swiftName: "CaféViewController", line: 8 },
     ]);
   });
 
@@ -30,6 +30,29 @@ class Factory {
 }
 let subclass Thing = 1
 `;
-    expect(typeDeclarations(text)).toEqual([{ kind: "class", name: "Factory", line: 4 }]);
+    expect(typeDeclarations(text)).toEqual([
+      { kind: "class", name: "Factory", swiftName: "Factory", line: 4 },
+    ]);
+  });
+
+  it("declares a class renamed with @objc(Name) under that name too, once, on its class line", () => {
+    const text = `import UIKit
+
+@objc(WMFPlacesViewController)
+@MainActor @available(iOS 15, *) final class PlacesViewController: UIViewController {}
+
+@objc(WMFMake) class func make() {}
+@objc(WMFBuild) class final func build() {}
+@objc( WMFReading ) public class
+ReadingViewController: UIViewController {}
+@objc(SameName) class SameName: UIViewController {}
+`;
+    expect(typeDeclarations(text)).toEqual([
+      { kind: "class", name: "WMFPlacesViewController", swiftName: "PlacesViewController", line: 4 },
+      { kind: "class", name: "PlacesViewController", swiftName: "PlacesViewController", line: 4 },
+      { kind: "class", name: "WMFReading", swiftName: "ReadingViewController", line: 8 },
+      { kind: "class", name: "ReadingViewController", swiftName: "ReadingViewController", line: 8 },
+      { kind: "class", name: "SameName", swiftName: "SameName", line: 10 },
+    ]);
   });
 });
