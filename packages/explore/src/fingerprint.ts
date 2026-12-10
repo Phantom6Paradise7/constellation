@@ -1,7 +1,14 @@
 import { createHash } from "node:crypto";
 import type { Link } from "@codual/constellation-core";
 import { allElements, type ScreenElement } from "@codual/runner";
-import { backButton, barContents, HAS_DIGIT, isReadableText, outsideLists } from "./elements.js";
+import {
+  backButton,
+  barContents,
+  HAS_DIGIT,
+  isNamingText,
+  isReadableText,
+  outsideLists,
+} from "./elements.js";
 
 const FINGERPRINT_LENGTH = 12;
 const DIGITS = /\d+/g;
@@ -73,18 +80,28 @@ export function screenTitle(elements: readonly ScreenElement[]): string | undefi
 }
 
 /**
- * A short name for people: the screen's title, else its most prominent body text. Undefined when it has neither;
- * captions and badges don't count, and nor do controls, which name what they do rather than the screen.
+ * A short name for people: the screen's title, else a title-sized heading even with a number in it ("Search in over
+ * 300 languages"), else its most prominent body text without one. Undefined when it has none; captions, counts,
+ * badges and codes don't count, and nor do controls, which name what they do rather than the screen.
  */
 export function screenName(elements: readonly ScreenElement[]): string | undefined {
-  const title = screenTitle(elements);
+  const title = screenTitle(elements) ?? headingWithNumber(elements);
   if (title !== undefined) return title;
   const texts = readingOrder(
-    allElements(elements).filter((element) => isReadableText(element) && element.frame[3] >= BODY_MIN_HEIGHT),
+    allElements(elements).filter(
+      (element) =>
+        isNamingText(element) && !HAS_DIGIT.test(element.label ?? "") && element.frame[3] >= BODY_MIN_HEIGHT,
+    ),
   );
   const tallest = Math.max(...texts.map((element) => element.frame[3]));
   return texts.find((element) => element.frame[3] === tallest)?.label;
 }
+
+/** A title-sized heading with a number in it, which the screen's title leaves out so a count can't make a new screen. */
+const headingWithNumber = (elements: readonly ScreenElement[]) =>
+  readingOrder(outsideLists(elements).filter(isNamingText)).find(
+    (element) => element.frame[3] >= HEADING_MIN_HEIGHT,
+  )?.label;
 
 /**
  * Names for screens that show none, by id, from what leads to each: "After tapping Start playing", after the most

@@ -18,6 +18,8 @@ const ID_PARTS = /[-_.\s]+/;
 const MAX_NAME_LENGTH = 40;
 export const HAS_DIGIT = /\d/;
 const HAS_LETTER = /\p{L}/u;
+/** One word in capitals, with no lowercase letters, such as PRIMARY or 363ZQM; not a word in a script without capitals. */
+const SINGLE_CAPITALS_WORD = /^(?=.*\p{Lu})[^\p{Ll}\s]+$/u;
 
 /**
  * The app's own elements: without the keyboard, the typing bar and buttons the system shows with it, or the area
@@ -100,9 +102,18 @@ export const outsideLists = (elements: readonly ScreenElement[]): ScreenElement[
 
 /** A short line of words, without numbers, that can name a screen; not a group's label made of its texts. */
 export const isReadableText = (element: ScreenElement) =>
+  isShortText(element) && !HAS_DIGIT.test(element.label ?? "");
+
+/**
+ * A short line of words people can know a screen by, numbers allowed ("Search in over 300 languages"); not a single
+ * word in capitals, such as a badge (PRIMARY, NEW) or a code (363ZQM), which marks something on the screen.
+ */
+export const isNamingText = (element: ScreenElement) =>
+  isShortText(element) && !SINGLE_CAPITALS_WORD.test(element.label ?? "");
+
+const isShortText = (element: ScreenElement) =>
   element.role === "text" &&
   element.children.length === 0 &&
   element.label !== undefined &&
   element.label.length <= MAX_NAME_LENGTH &&
-  HAS_LETTER.test(element.label) &&
-  !HAS_DIGIT.test(element.label);
+  HAS_LETTER.test(element.label);

@@ -149,4 +149,32 @@ describe("screenName", () => {
       screenName(app(element("text", "363ZQM", { frame: [0, 0, 300, 90] }), heading("Your table"))),
     ).toBe("Your table");
   });
+
+  it("takes a heading with a number in it, but never a badge in capitals", () => {
+    const languages = app(
+      element("text", "Search in over 300 languages", { frame: [20, 600, 360, 120] }),
+      element("text", "English", { frame: [20, 860, 100, 24] }),
+      element("text", "PRIMARY", { frame: [300, 860, 100, 20] }),
+      element("button", "Next"),
+    );
+    expect(screenName(languages)).toBe("Search in over 300 languages");
+    expect(screenName(app(element("text", "設定", { frame: [20, 100, 100, 24] })))).toBe("設定");
+    expect(
+      screenName(
+        app(
+          element("text", "English", { frame: [20, 860, 100, 24] }),
+          element("text", "PRIMARY", { frame: [300, 860, 100, 20] }),
+        ),
+      ),
+    ).toBe("English");
+  });
+
+  it("keeps a heading's number out of the screen's id, so a count can't make a new screen", () => {
+    const counted = (count: number) =>
+      app(
+        element("text", `Search in over ${count} languages`, { frame: [20, 600, 360, 120] }),
+        element("button", "Next"),
+      );
+    expect(screenFingerprint(counted(300))).toBe(screenFingerprint(counted(301)));
+  });
 });
