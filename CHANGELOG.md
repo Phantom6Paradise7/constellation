@@ -1,30 +1,39 @@
 # Changelog
 
-All notable changes are listed here, newest first. Nothing here is released yet, so everything is under
-Unreleased. The `@codual/runner` sections below are its releases from before it moved to
-[codual-ai/runner](https://github.com/codual-ai/runner), kept as history. The format follows
+All notable changes are listed here, newest first. The `@codual/runner` sections below are its releases from before
+it moved to [codual-ai/runner](https://github.com/codual-ai/runner), kept as history. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.1.0 - 2026-12-10
+
+First release, for iOS apps, as one npm package: `npx @codual/constellation explore path/to/MyApp`.
 
 ### Added
 
-- `@codual/constellation-core`: the map file format (`mapSchema`), with `parseMap` and `serializeMap`, which writes
-  the same bytes for the same map.
-- `@codual/constellation`: the `constellation` command, with `--help` and `--version`.
+- `@codual/constellation`: the `constellation` command, with `--help` and `--version`, installed from npm as one
+  package with the map page inside.
+- `constellation explore`: a coding agent explores the app on its own simulator and writes the map of its screens
+  and the links between them, with `--agent` (`claude` or `codex`), `--focus` and a time limit. A second run adds to
+  the map already there. The agent names each screen by what it's for ("Choose languages"); the name the screen
+  shows is kept for matching it to the code.
+- `constellation run`: builds and opens the app on its simulator without an agent, and prints the screen it shows;
+  `--screenshot <file>` also saves a PNG of it.
+- `constellation explore` tells the agent which of the code's screens the map is missing, from the last check, so
+  each run goes after them.
 - `constellation map`: shows the map in your browser from a local server, as a gallery of every screen with the
   main paths through the app, or as a tree to pan and zoom; it updates when the map file changes.
 - `constellation explore` records the app's launch screen, when it shows one, as a screen that leads to the first
   screen by itself (a link of the new kind `auto`).
 - `constellation check`, also run at the end of `constellation explore`: ties the map to the app's SwiftUI code,
-  giving each screen its view and each link the line that opens it, and lists the screens not reached yet. Map
-  version 4; older maps still read.
+  giving each screen its view and each link the line that opens it, and says which of the code's screens the map is
+  missing ("Missing 2 screens: History, Donate form."), counting SwiftUI screens and leaving out home-screen
+  widgets. Map version 4; older maps still read.
 - `constellation explore` asks the running app, through Apple's debugger, which view controller shows each new
   screen, and records it in the map. Map version 5; older maps still read.
 - `constellation check` ties a UIKit screen to the Swift class of its view controller, when that class is declared
-  once (also under the name `@objc(Name)` gives it), and a SwiftUI view shown in UIKit to that view. A UIKit-only
-  app no longer stops the check.
+  once (also under the name `@objc(Name)` gives it), and a SwiftUI view shown in UIKit to that view, also through
+  the app's own hosting controller classes. A UIKit-only app no longer stops the check.
 - `constellation explore` reads `constellation.json` beside the project: launch arguments and environment variables
   for the app's test mode, and an optional token from the environment, passed to the app as
   `CONSTELLATION_AUTH_TOKEN`. `constellation run` stops when that file isn't valid, since it names the secrets to keep
@@ -44,7 +53,7 @@ Unreleased. The `@codual/runner` sections below are its releases from before it 
 
 ### Changed
 
-- `@codual/runner` moved to its own repo, codual-ai/runner; Constellation now uses it from npm, at 0.4.0.
+- `@codual/runner` moved to its own repo, codual-ai/runner; Constellation now uses it from npm, at 0.7.0.
 - The UIKit current-screen reader (which screen and class a running app shows) lives in `@codual/constellation-code`
   now, beside the SwiftUI linking, ready for UIKit code links.
 

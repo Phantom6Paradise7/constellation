@@ -1,6 +1,6 @@
 {
   "name": "@codual/constellation",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Map every screen of your mobile app and how the screens connect, explored by your own coding agent.",
   "repository": {
     "type": "git",
