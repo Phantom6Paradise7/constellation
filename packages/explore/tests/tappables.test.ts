@@ -191,12 +191,20 @@ describe("what counts as untried on a real app", () => {
 
   it("finds chosen options in one pass, however deep the controls nest", () => {
     let nested = element("image", "Selected");
+    let childReads = 0;
     for (let depth = 0; depth < 1_500; depth += 1) {
-      nested = element("cell", `Row ${depth}`, { children: [nested] });
+      const node = element("cell", `Row ${depth}`, { children: [nested] });
+      const children = node.children;
+      Object.defineProperty(node, "children", {
+        get() {
+          childReads += 1;
+          return children;
+        },
+      });
+      nested = node;
     }
-    const startedAt = performance.now();
     expect(tappablesOn([nested]).size).toBe(0);
-    expect(performance.now() - startedAt).toBeLessThan(1_000);
+    expect(childReads).toBeLessThan(1_500 * 10);
   });
 
   it("doesn't group look-alike ids that differ before the last dash", () => {
