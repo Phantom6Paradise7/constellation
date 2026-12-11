@@ -55,4 +55,26 @@ ReadingViewController: UIViewController {}
       { kind: "class", name: "SameName", swiftName: "SameName", line: 10 },
     ]);
   });
+
+  it("says what a class hosts when its superclass is a hosting controller given one type", () => {
+    const text = `final class SettingsHost: UIHostingController<Notes.SettingsView> {}
+class TabsHost<
+    Content: View
+>: HostingController<Content> {}
+class PreviewHost<Preview: View, Content: View>: UIHostingController<Content> {}
+class NotesList: ListController<NoteRow> {}
+`;
+    expect(typeDeclarations(text)).toEqual([
+      {
+        kind: "class",
+        name: "SettingsHost",
+        swiftName: "SettingsHost",
+        line: 1,
+        hosts: { kind: "view", name: "SettingsView" },
+      },
+      { kind: "class", name: "TabsHost", swiftName: "TabsHost", line: 2, hosts: { kind: "typeParameter" } },
+      { kind: "class", name: "PreviewHost", swiftName: "PreviewHost", line: 5 },
+      { kind: "class", name: "NotesList", swiftName: "NotesList", line: 6 },
+    ]);
+  });
 });

@@ -2,14 +2,22 @@ import { nonCodeEnd } from "../literals.js";
 
 /**
  * A class or struct the code declares: the name the app knows it by, the name its code writes (different only for a
- * class renamed with `@objc(Name)`), and the line its declaration starts on.
+ * class renamed with `@objc(Name)`), and the line its declaration starts on. A class whose superclass is a hosting
+ * controller says what it hosts.
  */
 export interface TypeDeclaration {
   kind: TypeKind;
   name: string;
   swiftName: string;
   line: number;
+  hosts?: Hosted;
 }
+
+/**
+ * What a hosting controller class shows: a view its declaration names (`: UIHostingController<SettingsView>`), or one
+ * its own first type parameter (`<Content: View>: UIHostingController<Content>`), so the type the app gives it.
+ */
+export type Hosted = { kind: "view"; name: string } | { kind: "typeParameter" };
 
 export type TypeKind = "class" | "struct";
 
@@ -31,6 +39,14 @@ const MEMBER_WORDS: ReadonlySet<string> = new Set([
  */
 const OBJC_RENAME =
   /(?<beforeClass>@objc\(\s*(?<name>[\p{L}_][\p{L}\p{N}_]*)\s*\)(?:\s+(?:@[\p{L}_][\p{L}\p{N}_]*(?:\([^)\n]*\))?|public|open|final|internal|fileprivate|private|package))*\s+)class\s+(?<swiftName>[\p{L}_][\p{L}\p{N}_]*)/uy;
+/**
+ * After a class's name, its own type parameters (`<Content: View>`), then a hosting controller superclass given one
+ * type, such as `: UIHostingController<SettingsView>` or `: AppHostingController<Notes.SettingsView>`.
+ */
+const HOSTED_VIEW =
+  /(?:<(?<parameters>[^>{]*)>)?\s*:\s*(?:[\p{L}_][\p{L}\p{N}_.]*)?HostingController\s*<\s*(?:[\p{L}_][\p{L}\p{N}_]*\.)*(?<hosts>[\p{L}_][\p{L}\p{N}_]*)\s*>/uy;
+/** A type parameter's name, at the start of the list or after a comma: `Content` in `<Content: View, Model>`. */
+const TYPE_PARAMETER = /(?:^|,)\s*([\p{L}_][\p{L}\p{N}_]*)/gu;
 /** A word just before the keyword, so `subclass Name` or `myclass Name` isn't read as one. */
 const WORD_CHAR = /[\p{L}\p{N}_]/u;
 
@@ -51,8 +67,8 @@ export function typeDeclarations(text: string): TypeDeclaration[] {
       if (declared !== undefined) declarations.push({ ...declared, line });
       const renamed = renameAt(text, at);
       if (renamed !== undefined) {
-        const { name, swiftName, lines } = renamed;
-        declarations.push({ kind: "class", name, swiftName, line: line + lines });
+        const { name, swiftName, lines, hosts } = renamed;
+        declarations.push({ kind: "class", name, swiftName, line: line + lines, ...hostedBy(hosts) });
       }
     }
     for (let each = at; each < end && each < text.length; each += 1) if (text[each] === "\n") line += 1;
@@ -65,17 +81,37 @@ function declaredAt(text: string, at: number): Omit<TypeDeclaration, "line"> | u
   DECLARATION.lastIndex = at;
   const [, kind, name] = DECLARATION.exec(text) ?? [];
   if (kind !== "class" && kind !== "struct") return undefined;
-  return name === undefined || MEMBER_WORDS.has(name) ? undefined : { kind, name, swiftName: name };
+  if (name === undefined || MEMBER_WORDS.has(name)) return undefined;
+  const hosts = kind === "class" ? hostedViewAt(text, DECLARATION.lastIndex) : undefined;
+  return { kind, name, swiftName: name, ...hostedBy(hosts) };
 }
+
+/** What a class hosts, read just after its name, when its superclass is a hosting controller given one type. */
+function hostedViewAt(text: string, at: number): Hosted | undefined {
+  HOSTED_VIEW.lastIndex = at;
+  const { parameters = "", hosts } = HOSTED_VIEW.exec(text)?.groups ?? {};
+  if (hosts === undefined) return undefined;
+  const ownParameters = [...parameters.matchAll(TYPE_PARAMETER)].map(([, name]) => name);
+  if (!ownParameters.includes(hosts)) return { kind: "view", name: hosts };
+  // The running app's class name gives its first type argument only.
+  return ownParameters[0] === hosts ? { kind: "typeParameter" } : undefined;
+}
+
+/** `hosts` only when the class hosts something, so a declaration without it has no such key. */
+const hostedBy = (hosts: Hosted | undefined) => (hosts === undefined ? {} : { hosts });
 
 /**
  * The name `@objc(Name)` gives the class declared after it, and how many lines down its `class` keyword is. Undefined
  * when it gives the class its own name, which is declared already.
  */
-function renameAt(text: string, at: number): { name: string; swiftName: string; lines: number } | undefined {
+function renameAt(
+  text: string,
+  at: number,
+): { name: string; swiftName: string; lines: number; hosts: Hosted | undefined } | undefined {
   OBJC_RENAME.lastIndex = at;
   const { beforeClass, name, swiftName } = OBJC_RENAME.exec(text)?.groups ?? {};
   if (beforeClass === undefined || name === undefined || swiftName === undefined) return undefined;
   if (name === swiftName || MEMBER_WORDS.has(swiftName)) return undefined;
-  return { name, swiftName, lines: beforeClass.split("\n").length - 1 };
+  const hosts = hostedViewAt(text, OBJC_RENAME.lastIndex);
+  return { name, swiftName, lines: beforeClass.split("\n").length - 1, hosts };
 }

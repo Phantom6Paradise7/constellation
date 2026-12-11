@@ -23,7 +23,12 @@ describe("readShowingScreen", () => {
 
   it("reads the sheet presented over a pushed screen, naming a generic controller by its class", () => {
     expect(readShowingScreen(readRecording("sheet-over-note"))).toEqual({
-      screen: { kind: "viewController", module: "Notes", name: "HostingController" },
+      screen: {
+        kind: "viewController",
+        module: "Notes",
+        name: "HostingController",
+        typeArgument: "AccountView",
+      },
       containers: [
         { kind: "viewController", name: "NotesTabBarController" },
         { kind: "viewController", module: "Notes", name: "NotesNavigationController" },
@@ -104,6 +109,15 @@ describe("readControllerName", () => {
   ])("keeps the printed name of a hosting controller over %s", (_, typeArguments) => {
     const rawName = `_TtGC7SwiftUI19UIHostingController${typeArguments}_`;
     expect(readHosting(typeArguments)).toEqual({ kind: "unresolved", rawName });
+  });
+
+  it("names the type an app's own generic class is given, which may be the view it hosts", () => {
+    expect(readControllerName("_TtGC5Notes8TabsHostVS_8TabsView_")).toEqual({
+      kind: "viewController",
+      module: "Notes",
+      name: "TabsHost",
+      typeArgument: "TabsView",
+    });
   });
 
   it("keeps the printed name of a nested class", () => {

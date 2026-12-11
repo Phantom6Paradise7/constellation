@@ -1,5 +1,5 @@
 import type { ControllerName } from "@codual/constellation-core";
-import { readGenericClass, readHostedView } from "./encoded-swift-name.js";
+import { readGenericClass, readHostedView, readTypeArgument } from "./encoded-swift-name.js";
 
 /**
  * Reads a class name as UIKit prints it: `Notes.NoteViewController` for a Swift class, `NoteViewController` for an
@@ -10,7 +10,11 @@ export function readControllerName(className: string): ControllerName {
   const controller = readGenericClass(className);
   if (controller === undefined) return { kind: "unresolved", rawName: className };
   const { module, name } = controller;
-  if (module !== "SwiftUI" || name !== "UIHostingController") return { kind: "viewController", module, name };
+  if (module !== "SwiftUI" || name !== "UIHostingController") {
+    // The app's own generic class may host a view; only the code can tell whether its type is one.
+    const typeArgument = readTypeArgument(controller)?.name;
+    return { kind: "viewController", module, name, ...(typeArgument === undefined ? {} : { typeArgument }) };
+  }
   const view = readHostedView(controller.rest);
   if (view === undefined) return { kind: "unresolved", rawName: className };
   return { kind: "swiftUIView", module: view.module, name: view.name };

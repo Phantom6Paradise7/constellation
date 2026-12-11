@@ -50,13 +50,15 @@ export const screenStateSchema = z.strictObject({
 
 /**
  * A UIKit view controller named as the app's code declares it: its class, or the SwiftUI view a hosting controller
- * hosts. A name not read stays as UIKit printed it, so it is never tied to the wrong code.
+ * hosts. A name not read stays as UIKit printed it, so it is never tied to the wrong code. An app's own generic class
+ * names the type it's given first (`typeArgument`), which is the view it shows when the class hosts one.
  */
 export const controllerNameSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("viewController"),
     name: z.string().min(1),
     module: z.string().min(1).optional(),
+    typeArgument: z.string().min(1).optional(),
   }),
   z.strictObject({ kind: z.literal("swiftUIView"), name: z.string().min(1), module: z.string().min(1) }),
   z.strictObject({ kind: z.literal("unresolved"), rawName: z.string().min(1) }),

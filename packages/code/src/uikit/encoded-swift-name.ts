@@ -39,13 +39,30 @@ function skipModifiedContent(typeArguments: string): string {
 }
 
 /**
- * Reads a type written as its kind letter, module and name, such as `V5Notes8HomeView`. Undefined for a nested
- * type and for a module referred back to (`S_`), which is how SwiftUI's own types are written here.
+ * The struct or enum an app's own generic class, such as `Notes.HostingController<AccountView>`, is given first: the
+ * view it shows, when it hosts one. Its module is the class's, written back as `S_`. Undefined for a class.
  */
-function readQualifiedType(text: string): QualifiedType | undefined {
+export function readTypeArgument(controller: QualifiedType): QualifiedType | undefined {
+  const view = readQualifiedType(controller.rest, controller.module);
+  return view === undefined || view.kind === "class" ? undefined : view;
+}
+
+/** How a module written once already is referred back to: `S_` for the first one. */
+const FIRST_MODULE_AGAIN = "S_";
+
+/**
+ * Reads a type written as its kind letter, module and name, such as `V5Notes8HomeView`. Undefined for a nested
+ * type, and for a module referred back to (`S_`) unless `firstModule` says which one that is: in SwiftUI's hosting
+ * controller it's SwiftUI, whose own types are never the app's view.
+ */
+function readQualifiedType(text: string, firstModule?: string): QualifiedType | undefined {
   const kindLetters: Readonly<Record<string, TypeKind>> = { C: "class", V: "struct", O: "enum" };
   const kind = kindLetters[text.charAt(0)];
-  const module = readIdentifier(text.slice(1));
+  const afterKind = text.slice(1);
+  const module =
+    firstModule !== undefined && afterKind.startsWith(FIRST_MODULE_AGAIN)
+      ? { text: firstModule, rest: afterKind.slice(FIRST_MODULE_AGAIN.length) }
+      : readIdentifier(afterKind);
   const name = module === undefined ? undefined : readIdentifier(module.rest);
   if (kind === undefined || module === undefined || name === undefined) return undefined;
   return { kind, module: module.text, name: name.text, rest: name.rest };

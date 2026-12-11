@@ -36,7 +36,12 @@ async function writeFiles(files: Readonly<Record<string, string>>): Promise<stri
   return folder;
 }
 
-const viewController = (name: string): ControllerName => ({ kind: "viewController", module: "Notes", name });
+const viewController = (name: string, typeArgument?: string): ControllerName => ({
+  kind: "viewController",
+  module: "Notes",
+  name,
+  ...(typeArgument === undefined ? {} : { typeArgument }),
+});
 
 describe("the code check on UIKit screens", () => {
   const explored = map(
@@ -158,5 +163,49 @@ describe("the code check on UIKit screens", () => {
     await expect(readCode(folder, new Set(["ListViewController"]))).rejects.toThrow(
       /No screens found in .*: no SwiftUI views, and no UIKit view controllers the map names\./,
     );
+  });
+
+  it("ties a screen to the SwiftUI view its view controller hosts, but never to a model", async () => {
+    const folder = await writeFiles({
+      "Notes/SettingsView.swift":
+        'import SwiftUI\n\nstruct SettingsView: View {\n    var body: some View { Text("Settings") }\n}\n',
+      "Notes/TabsView.swift":
+        'import SwiftUI\n\nstruct TabsView: View {\n    var body: some View { Text("Tabs") }\n}\n',
+      "Notes/Hosts.swift": `import SwiftUI
+
+final class SettingsHost: UIHostingController<SettingsView> {}
+class TabsHost<Content: View>: UIHostingController<Content> {}
+class ItemsController<Item>: UITableViewController {}
+class RowsController: ListController<SettingsView> {}
+
+func showTabs() -> UIViewController { TabsHost(rootView: TabsView()) }
+`,
+      "Notes/Note.swift": "struct Note {}\n",
+    });
+    const hosted = map(
+      [
+        screen("settings", { name: "Preferences", controller: viewController("SettingsHost") }),
+        screen("tabs", {
+          name: "Open",
+          controller: viewController("TabsHost", "TabsView"),
+        }),
+        screen("items", {
+          name: "Items",
+          controller: viewController("ItemsController", "Note"),
+        }),
+        screen("rows", { name: "Rows", controller: viewController("RowsController") }),
+        screen("list", { name: "List", controller: viewController("ItemsController", "TabsView") }),
+      ],
+      [],
+    );
+    const { map: checked } = checkMap(hosted, await readCode(folder, controllerTypeNames(hosted)));
+    expect(checked.screens.map(({ id, view }) => [id, view])).toEqual([
+      ["settings", "SettingsView"],
+      ["tabs", "TabsView"],
+      ["items", "ItemsController"],
+      ["rows", "RowsController"],
+      ["list", "ItemsController"],
+    ]);
+    expect(checked.code?.unreached).toEqual([]);
   });
 });
