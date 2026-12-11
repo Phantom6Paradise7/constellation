@@ -35,13 +35,9 @@ describe("viewTitles", () => {
 });
 
 describe("coverageText", () => {
-  it("says how many of the code's SwiftUI screens aren't on the map yet, or that all are", () => {
-    expect(coverageText({ views: 5, unreached: unreached(2) })).toBe(
-      "2 SwiftUI screens in your code aren't on the map yet",
-    );
-    expect(coverageText({ views: 5, unreached: unreached(1) })).toBe(
-      "1 SwiftUI screen in your code isn't on the map yet",
-    );
+  it("says how many of the code's SwiftUI screens the map is missing, or that it has all", () => {
+    expect(coverageText({ views: 5, unreached: unreached(2) })).toBe("Missing 2 screens");
+    expect(coverageText({ views: 5, unreached: unreached(1) })).toBe("Missing 1 screen");
     expect(coverageText({ views: 5, unreached: [] })).toBe("Every SwiftUI screen in your code is on the map");
   });
 });

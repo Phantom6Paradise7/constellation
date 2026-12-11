@@ -2,17 +2,18 @@ import {
   type CodeCoverage,
   coverageText,
   groupBy,
+  LOOKS_NEXT_TIME,
   linkInCode,
+  missingText,
   type Screen,
   type Source,
   screenLabel,
-  viewTitles,
 } from "@codual/constellation-core";
 import type { CheckResult } from "./check.js";
 import type { ScreenMatch } from "./match.js";
 
-/** More names than this make the line hard to read; the map page lists them all. */
-const MAX_NAMES_LISTED = 10;
+/** More areas than this make the line hard to read; the map page lists every screen. */
+const SHOWN_AREAS = 8;
 
 /** What the check found, for the user: each screen's view, the links found in the code, the screens not reached. */
 export function formatCheck({ map, matches, skippedLinks }: CheckResult): string {
@@ -49,13 +50,10 @@ function matchLine(match: ScreenMatch): string {
   return `  ${screenLabel(screen)}: ${view.name}, ${at(view.source)} (${how})`;
 }
 
-/** What the map still lacks of the code's screens, by name, and that the next exploration looks for them. */
+/** What the map still lacks of the code's screens, by area, and that the next exploration looks for them. */
 function coverageLine(code: CodeCoverage): string {
   if (code.unreached.length === 0) return `${coverageText(code)}.`;
-  const names = viewTitles(code.unreached.map((view) => view.view)).slice(0, MAX_NAMES_LISTED);
-  const more =
-    code.unreached.length > MAX_NAMES_LISTED ? `, and ${code.unreached.length - MAX_NAMES_LISTED} more` : "";
-  return `${coverageText(code)}: ${names.join(", ")}${more}. The next exploration looks for them.`;
+  return `${missingText(code, SHOWN_AREAS)} ${LOOKS_NEXT_TIME} Counts SwiftUI screens so far.`;
 }
 
 /** A UIKit screen's view controller not found in the code is named, so it can be looked for. */

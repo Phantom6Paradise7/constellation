@@ -164,7 +164,7 @@ describe("checkProject", () => {
       parseMap(serializeMap(result.map)),
     );
     expect(formatCheck(result)).toContain(
-      "2 SwiftUI screens in your code aren't on the map yet: About screen, Archive screen. The next exploration looks for them.",
+      "Missing 2 screens: About screen, Archive screen. Constellation looks for them the next time it explores. Counts SwiftUI screens so far.",
     );
   });
 

@@ -13,11 +13,10 @@ export function viewTitle(view: string): string {
 
 const isAcronym = (part: string) => part.length > 1 && part === part.toUpperCase();
 
-/** What the map still lacks of the code's SwiftUI screens: "3 SwiftUI screens in your code aren't on the map yet". */
+/** How many of the code's SwiftUI screens the map lacks, in a few words: "Missing 3 screens". */
 export function coverageText({ unreached }: CodeCoverage): string {
   if (unreached.length === 0) return "Every SwiftUI screen in your code is on the map";
-  const screens = unreached.length === 1 ? "1 SwiftUI screen" : `${unreached.length} SwiftUI screens`;
-  return `${screens} in your code ${unreached.length === 1 ? "isn't" : "aren't"} on the map yet`;
+  return unreached.length === 1 ? "Missing 1 screen" : `Missing ${unreached.length} screens`;
 }
 
 /** A prefix in capitals on the code's names, such as `WMF` in `WMFHistoryView`, then the rest of the name. */

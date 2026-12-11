@@ -2,6 +2,7 @@ export { coverageText, viewTitle, viewTitles } from "./code-words.js";
 export { groupBy } from "./group-by.js";
 export { type LinkInCode, linkInCode, opensAView } from "./link-in-code.js";
 export { compareText, MAP_FILE, MAP_FOLDER, parseMap, serializeMap } from "./map-file.js";
+export { LOOKS_NEXT_TIME, missingAreas, missingText } from "./missing-words.js";
 export {
   type CodeCoverage,
   type ConstellationMap,

@@ -1,4 +1,4 @@
-import { coverageText, type Screen, screenLabel } from "@codual/constellation-core";
+import { LOOKS_NEXT_TIME, missingText, type Screen, screenLabel } from "@codual/constellation-core";
 import { type ReactNode, useEffect } from "react";
 import { CappedNote } from "./capped-note.js";
 import { coverState, exploredAt, screenDetail } from "./map-facts.js";
@@ -8,6 +8,9 @@ import { PathCard } from "./path-card.js";
 import { Phone } from "./phone.js";
 import { screenAnchor, screenHref } from "./use-screen-anchor.js";
 import { counted } from "./words.js";
+
+/** How many of the missing screens' areas the closed line names; opening it lists every screen. */
+const SHOWN_AREAS = 5;
 
 const WHEN = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -52,10 +55,11 @@ export function Gallery({ model, selectedId, onShowPath }: GalleryProps) {
           <section aria-label="Not on the map yet">
             <details className="rounded-lg border border-dashed border-border p-4">
               <summary className="cursor-pointer text-sm font-medium">
-                {coverageText(map.code)}. The next exploration looks for them.
+                {missingText(map.code, SHOWN_AREAS)} {LOOKS_NEXT_TIME}
               </summary>
               <div className="mt-4">
                 <NotReached views={map.code.unreached} />
+                <p className="mt-3 text-xs text-muted-foreground">Counts SwiftUI screens so far.</p>
               </div>
             </details>
           </section>
