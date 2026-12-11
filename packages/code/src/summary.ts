@@ -1,14 +1,18 @@
 import {
+  type CodeCoverage,
   coverageText,
   groupBy,
   linkInCode,
   type Screen,
   type Source,
   screenLabel,
-  viewTitle,
+  viewTitles,
 } from "@codual/constellation-core";
 import type { CheckResult } from "./check.js";
 import type { ScreenMatch } from "./match.js";
+
+/** More names than this make the line hard to read; the map page lists them all. */
+const MAX_NAMES_LISTED = 10;
 
 /** What the check found, for the user: each screen's view, the links found in the code, the screens not reached. */
 export function formatCheck({ map, matches, skippedLinks }: CheckResult): string {
@@ -22,16 +26,7 @@ export function formatCheck({ map, matches, skippedLinks }: CheckResult): string
     lines.push(`Left out ${skippedLinks} links the code opens in a way Constellation doesn't read yet.`);
   const code = map.code;
   // A UIKit app's code has no SwiftUI screens to count yet, so there's no count to give.
-  if (code !== undefined && code.views > 0) {
-    lines.push(`${coverageText(code)}.`);
-    if (code.unreached.length > 0) lines.push("Not reached yet:");
-    for (const view of code.unreached) {
-      const openers = view.openedFrom.map((opener) => `${opener.opening} from ${opener.view}`).join(", ");
-      lines.push(
-        `  ${viewTitle(view.view)}, ${at(view.source)} (${openers || "no link to it found in the code"})`,
-      );
-    }
-  }
+  if (code !== undefined && code.views > 0) lines.push(coverageLine(code));
   return lines.join("\n");
 }
 
@@ -52,6 +47,15 @@ function matchLine(match: ScreenMatch): string {
   if (match.kind === "unsure") return `  ${screenLabel(screen)}: not sure (maybe ${view.name}, ${sureness})`;
   const how = match.by === "viewController" ? "by its view controller" : sureness;
   return `  ${screenLabel(screen)}: ${view.name}, ${at(view.source)} (${how})`;
+}
+
+/** What the map still lacks of the code's screens, by name, and that the next exploration looks for them. */
+function coverageLine(code: CodeCoverage): string {
+  if (code.unreached.length === 0) return `${coverageText(code)}.`;
+  const names = viewTitles(code.unreached.map((view) => view.view)).slice(0, MAX_NAMES_LISTED);
+  const more =
+    code.unreached.length > MAX_NAMES_LISTED ? `, and ${code.unreached.length - MAX_NAMES_LISTED} more` : "";
+  return `${coverageText(code)}: ${names.join(", ")}${more}. The next exploration looks for them.`;
 }
 
 /** A UIKit screen's view controller not found in the code is named, so it can be looked for. */

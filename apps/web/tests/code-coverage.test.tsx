@@ -9,14 +9,16 @@ const renderGallery = (model = mapModel(checkedMap())) =>
   render(<Gallery model={model} selectedId={undefined} onShowPath={() => undefined} />);
 
 describe("code coverage", () => {
-  it("shows in the top bar how many of the code's screens were found", () => {
+  it("shows in the top bar how many of the code's screens aren't on the map yet", () => {
     render(<TopBar model={mapModel(checkedMap())} view="gallery" onViewChange={() => undefined} />);
-    expect(screen.getByText("Reached 4 of the 5 SwiftUI screens in your code")).toBeInTheDocument();
+    expect(screen.getByText("1 SwiftUI screen in your code isn't on the map yet")).toBeInTheDocument();
   });
 
-  it("lists the screens not reached yet in the gallery, with where each is and how the code opens it", () => {
+  it("lists the screens not on the map yet in one closed line, with where each is and how the code opens it", () => {
     renderGallery();
-    const section = screen.getByRole("region", { name: "Not reached yet" });
+    const section = screen.getByRole("region", { name: "Not on the map yet" });
+    expect(within(section).getByText(/The next exploration looks for them\./)).toBeInTheDocument();
+    expect(section.querySelector("details")?.open).toBe(false);
     expect(within(section).getByText("About screen")).toBeInTheDocument();
     expect(within(section).getByText("AboutScreen · AboutScreen.swift:4")).toBeInTheDocument();
     expect(section).toHaveTextContent("Opens from Settings as a push · SettingsView.swift:40");
@@ -24,6 +26,6 @@ describe("code coverage", () => {
 
   it("leaves both out for a map not checked against the code", () => {
     renderGallery(mapModel(sampleMap()));
-    expect(screen.queryByRole("region", { name: "Not reached yet" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Not on the map yet" })).toBeNull();
   });
 });

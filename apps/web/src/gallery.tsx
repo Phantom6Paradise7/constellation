@@ -49,11 +49,15 @@ export function Gallery({ model, selectedId, onShowPath }: GalleryProps) {
           </ul>
         </section>
         {map.code && map.code.unreached.length > 0 && (
-          <section aria-labelledby="not-reached-title">
-            <SectionTitle id="not-reached-title" title="Not reached yet">
-              {coverageText(map.code)}. These are in the code, but exploring hasn't opened them.
-            </SectionTitle>
-            <NotReached views={map.code.unreached} />
+          <section aria-label="Not on the map yet">
+            <details className="rounded-lg border border-dashed border-border p-4">
+              <summary className="cursor-pointer text-sm font-medium">
+                {coverageText(map.code)}. The next exploration looks for them.
+              </summary>
+              <div className="mt-4">
+                <NotReached views={map.code.unreached} />
+              </div>
+            </details>
           </section>
         )}
         <section aria-labelledby="paths-title">

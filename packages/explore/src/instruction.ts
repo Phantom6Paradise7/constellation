@@ -15,11 +15,16 @@ export interface InstructionOptions {
   focus: Focus;
   minutes: number;
   budget: Budget;
+  /** Screens the app's code has that no run has reached yet, by name, to look for. */
+  missing?: readonly string[] | undefined;
 }
 
+/** More names than this would crowd the instruction; the rest are left for later runs. */
+const MAX_MISSING = 30;
+
 /** What the agent is told: how to explore, what never to do, and when to stop. */
-export function explorationInstruction({ focus, minutes, budget }: InstructionOptions): string {
-  return [
+export function explorationInstruction({ focus, minutes, budget, missing = [] }: InstructionOptions): string {
+  const lines = [
     "You are exploring a mobile app running on a simulator, to map its screens and how they connect.",
     "Use only the constellation tools: look, tap, back, type, name, ask and done.",
     `Goal: ${FOCUS_GOALS[focus]}`,
@@ -34,5 +39,14 @@ export function explorationInstruction({ focus, minutes, budget }: InstructionOp
     `- You have ${minutes} minutes and at most ${budget.maxActions} actions. Exploring stops by itself after ${budget.maxActionsWithoutNewScreen} actions in a row find no new screen.`,
     `- Use all the time you have. done is refused while anything is untried and time is left, unless the reason starts "${BLOCKED}" (such as "${BLOCKED} needs sign-in" or "${BLOCKED} only risky elements are left").`,
     "- When nothing is left, or a tool says exploring has stopped, call done with one sentence on what you covered.",
-  ].join("\n");
+  ];
+  if (missing.length > 0) lines.push(missingLine(missing));
+  return lines.join("\n");
+}
+
+/** The screens earlier runs missed, as one more thing to look for. */
+function missingLine(missing: readonly string[]): string {
+  const named = missing.slice(0, MAX_MISSING).join(", ");
+  const more = missing.length > MAX_MISSING ? `, and ${missing.length - MAX_MISSING} more` : "";
+  return `- The app's code has screens no run has reached yet: ${named}${more}. Look for ways to them, such as tabs, menus and settings.`;
 }

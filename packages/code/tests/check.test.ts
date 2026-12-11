@@ -163,8 +163,9 @@ describe("checkProject", () => {
     expect(parseMap(await readFile(path.join(mapFolder, MAP_FILE), "utf8"))).toEqual(
       parseMap(serializeMap(result.map)),
     );
-    expect(formatCheck(result)).toContain("Reached 3 of the 5 SwiftUI screens in your code.");
-    expect(formatCheck(result)).toContain("About screen, AboutScreen.swift:3 (push from SettingsView)");
+    expect(formatCheck(result)).toContain(
+      "2 SwiftUI screens in your code aren't on the map yet: About screen, Archive screen. The next exploration looks for them.",
+    );
   });
 
   it("says to explore first when there's no map yet, without the folder's path", async () => {
@@ -172,6 +173,22 @@ describe("checkProject", () => {
     await expect(checkProject(folder, path.join(folder, ".constellation"))).rejects.toThrow(
       new Error("There's no map to check yet. Run constellation explore first."),
     );
+  });
+
+  it("leaves a home-screen widget out of the code's screens, since it's never one to explore", async () => {
+    const withWidget = await readCode(
+      await writeApp({
+        "NotesWidget.swift": `import WidgetKit
+import SwiftUI
+
+struct NotesWidgetView: View {
+    var body: some View { Text("Latest note") }
+}
+`,
+      }),
+    );
+    expect(withWidget.views.map((view) => view.name)).not.toContain("NotesWidgetView");
+    expect(withWidget.views.map((view) => view.name)).toContain("SettingsView");
   });
 
   it("says plainly when the folder holds no screens", async () => {

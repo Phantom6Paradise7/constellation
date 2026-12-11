@@ -60,14 +60,16 @@ export async function readCode(folder: string, typeNames: ReadonlySet<string> = 
   const links = codeLinks(scanned, new Map([...files].map(([file, { literals }]) => [file, literals])));
   const literalsOf = (ref: ScreenRef) => ownLiterals(ref, files.get(ref.file));
   return {
-    views: screens.map((screen) => ({
-      id: screen.id,
-      name: screen.name,
-      source: { file: screen.file, line: screen.line },
-      texts: textIndex(
-        [screen, ...(placed.get(screen.id) ?? [])].flatMap(literalsOf).map((literal) => literal.parts),
-      ),
-    })),
+    views: screens
+      .filter((screen) => !isWidget(files.get(screen.file)))
+      .map((screen) => ({
+        id: screen.id,
+        name: screen.name,
+        source: { file: screen.file, line: screen.line },
+        texts: textIndex(
+          [screen, ...(placed.get(screen.id) ?? [])].flatMap(literalsOf).map((literal) => literal.parts),
+        ),
+      })),
     links,
     starts: swiftUI?.starts ?? [],
     names: new Map(swiftUI?.screens.map((screen) => [screen.id, screen.name])),
@@ -75,6 +77,10 @@ export async function readCode(folder: string, typeNames: ReadonlySet<string> = 
     declarations,
   };
 }
+
+/** A home-screen widget's view, in a file that imports WidgetKit: the app's code, but never a screen to explore. */
+const isWidget = (file: ReadFile | undefined) => file !== undefined && WIDGET_IMPORT.test(file.text);
+const WIDGET_IMPORT = /^\s*import\s+WidgetKit\b/m;
 
 /**
  * The views each screen places directly in its layout, one level down, that are parts of it rather than screens of

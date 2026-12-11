@@ -8,6 +8,7 @@ import {
   MAP_FILE,
   parseMap,
   serializeMap,
+  viewTitles,
 } from "@codual/constellation-core";
 import { type AgentExit, startAgent } from "./agent-process.js";
 import type { AgentAdapter, Spend } from "./agents.js";
@@ -82,7 +83,9 @@ export async function explore(options: ExploreOptions): Promise<ExploreResult> {
       recordLaunchScreen(exploration, options.app, options.mapFolder),
     );
     const run =
-      first.stop === undefined ? await runAgent(exploration, limit, { ...options, budget }) : undefined;
+      first.stop === undefined
+        ? await runAgent(exploration, limit, { ...options, budget, missing: missingScreens(previous) })
+        : undefined;
     return await finishRun(exploration, options, { startedAt, mapFile, run });
   } finally {
     options.signal?.removeEventListener("abort", interrupt);
@@ -125,14 +128,14 @@ async function finishRun(
 async function runAgent(
   exploration: Exploration,
   limit: TimeLimit,
-  options: ExploreOptions & { budget: Budget },
+  options: ExploreOptions & { budget: Budget; missing: string[] },
 ): Promise<Run> {
-  const { agent, focus, minutes, budget } = options;
+  const { agent, focus, minutes, budget, missing } = options;
   const served = await serveTools(exploration);
   const folder = await mkdtemp(path.join(tmpdir(), "constellation-agent-"));
   limit.start();
   try {
-    const command = agent.command(explorationInstruction({ focus, minutes, budget }), served.server);
+    const command = agent.command(explorationInstruction({ focus, minutes, budget, missing }), served.server);
     for (const file of command.files) {
       await writeFile(path.join(folder, file.path), file.text, { mode: 0o600 });
     }
@@ -152,6 +155,10 @@ async function runAgent(
     await rm(folder, { recursive: true, force: true });
   }
 }
+
+/** The screens the last code check found in the code but not on the map, by name; none on the first run. */
+const missingScreens = (map: ConstellationMap | undefined): string[] =>
+  viewTitles(map?.code?.unreached.map((view) => view.view) ?? []);
 
 /** The map an earlier run left, or undefined on the first run. */
 async function readMap(file: string): Promise<ConstellationMap | undefined> {
